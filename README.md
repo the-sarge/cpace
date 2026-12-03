@@ -11,7 +11,7 @@ cryptographic review and is not production-ready.
 
 Cryptographic boundary: `CPACE-RISTR255-SHA512` is a classical 256-bit elliptic-curve PAKE built on Ristretto255 (the prime-order group over Edwards25519 of order `L = 2^252 + 27742317777372353535851937790883648493`, approximately `2^252` elements). It is not post-quantum and does not meet CNSA 1.0/2.0 requirements. See [docs/threat-model.md](docs/threat-model.md), [docs/security-assessment.md](docs/security-assessment.md), and [docs/integration-guidance.md](docs/integration-guidance.md) for the group assumptions, ECDLP failure modes, and outer hybrid-transport conditions.
 
-Current work is release readiness, not new policy design. The public API and package-profile choices are frozen for review unless a new finding reopens a decision. ADR-0008 records the public-lifecycle thaw that shipped `Initiator.Close` and `Responder.Close`; ADR-0009 records the Caller input replacement that shipped role-local `Input` in v0.1.3. Those implementation authorizations are complete, and all unrelated public-surface and package-profile choices remain frozen. Before any production-readiness claim, the release bar in `docs/security-assessment.md` must be satisfied.
+Current work is routine `v0.x` maintenance under the accepted [ADR-0011](docs/adr/0011-post-256bit-ecc-roadmap.md) roadmap hold, not new policy design or `v1.0.0` release preparation. The public API and package-profile choices remain frozen unless a review finding or accepted ADR reopens a decision. ADR-0008 records the public-lifecycle thaw that shipped `Initiator.Close` and `Responder.Close`; ADR-0009 records the Caller input replacement that shipped role-local `Input` in v0.1.3. Those implementation authorizations are complete, and all unrelated public-surface and package-profile choices remain frozen. Before any production-readiness claim, both the ADR-0011 hold and the release bar in `docs/security-assessment.md` must be satisfied.
 
 The public API exposes only an initiator-responder flow with mandatory explicit
 key confirmation:
@@ -106,7 +106,7 @@ Use `docs/release-checklist.md` for future release candidates. See
 `CONTRIBUTING.md` before opening public issues or pull requests; commits must
 include DCO signoffs.
 
-Roadmap note: proposed `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider` concurrence) proposes holding this module in `v0.x` prerelease and pausing `v1.0.0`, proactive external-review outreach (#29-#31), and independent audit commissioning (#32) until a superseding accepted ADR lifts the hold and resumes those paused activities under its re-entry triggers; routine non-production `v0.x` maintenance prereleases remain permitted using `docs/release-checklist.md` and the applicable exact-candidate evidence process.
+Roadmap hold: accepted [docs/adr/0011-post-256bit-ecc-roadmap.md](docs/adr/0011-post-256bit-ecc-roadmap.md) holds this module in `v0.x` prerelease on single-suite `CPACE-RISTR255-SHA512` and pauses `v1.0.0`, proactive external-review outreach (#29-#31), and independent audit commissioning (#32) until a superseding accepted ADR lifts the hold and resumes those paused activities under its re-entry triggers; routine non-production `v0.x` maintenance prereleases remain permitted using `docs/release-checklist.md` and the applicable exact-candidate evidence process.
 
 ## License
 

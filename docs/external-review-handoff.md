@@ -19,12 +19,9 @@ cryptographic review and is not production-ready.
 
 ## Review Goal
 
-The immediate review goal is external review of the package-owned choices around
-CPace draft-21 integration, wire framing, caller-facing profile policy, and
-release evidence. This is separate from, and does not replace, independent
-cryptographic review before any production-ready claim.
+When external review is active, the review goal covers the package-owned choices around CPace draft-21 integration, wire framing, caller-facing profile policy, and release evidence. This is separate from, and does not replace, independent cryptographic review before any production-ready claim.
 
-Proposed roadmap note: `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider`) proposes pausing proactive external-review outreach under issues #29-#31 and commissioning of independent cryptographic review under issue #32 while retaining issues #29-#32 as mandatory production-readiness blockers and continuing to welcome voluntary feedback and `SECURITY.md` reports. If ADR-0011 is accepted, retain this handoff for re-pinning and use when outreach resumes under a superseding accepted ADR.
+Roadmap hold: accepted [docs/adr/0011-post-256bit-ecc-roadmap.md](adr/0011-post-256bit-ecc-roadmap.md) pauses proactive external-review outreach under issues #29-#31 and commissioning of independent cryptographic review under issue #32 while retaining issues #29-#32 as mandatory production-readiness blockers and continuing to welcome voluntary feedback and `SECURITY.md` reports. Retain this handoff for re-pinning and use when proactive outreach resumes under a superseding accepted ADR.
 
 ## Primary References
 

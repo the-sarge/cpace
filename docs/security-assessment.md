@@ -94,9 +94,6 @@ Do not mark a release production-ready until:
 - `govulncheck -test ./...`, advisory `gosec`, and `staticcheck ./...` pass
 - this assessment and `docs/spec-matrix.md` are reviewed
 - no critical or high independent review findings remain
-- any active roadmap hold is resolved: proposed `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider`) proposes holding `v0.x` and pausing `v1.0.0`, proactive outreach (#29-#31), and independent audit commissioning (#32); if accepted, resuming a production-ready release requires a superseding accepted ADR under its re-entry triggers in addition to every gate above
+- the accepted [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) roadmap hold is lifted by a superseding accepted ADR under its re-entry triggers (holding `v0.x` and pausing `v1.0.0`, proactive outreach under issues #29-#31, and independent audit commissioning under issue #32 while permitting routine `v0.x` maintenance)
 
-If draft-21 is superseded, freeze this package as a draft-21 implementation and
-plan a separate compatibility update (because `DraftVersion` is bound into `CI`,
-any observable migration requires a separately accepted ADR; see proposed
-`docs/adr/0011-post-256bit-ecc-roadmap.md`).
+If draft-21 is superseded, freeze this package as a draft-21 implementation and plan a separate compatibility update (because `DraftVersion` is bound into `CI`, any observable migration requires a separately accepted ADR per accepted `docs/adr/0011-post-256bit-ecc-roadmap.md`).

@@ -3,7 +3,7 @@
 Use this note as a starting point when asking for external review. Adjust the
 recipient, scope, and time expectations before sending.
 
-Proposed roadmap note: `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider`) proposes pausing proactive external-review outreach under issues #29-#31 and audit commissioning under issue #32 while keeping issues #29-#32 as release blockers and continuing to welcome voluntary feedback. If ADR-0011 is accepted, retain this template for use when outreach resumes under a superseding accepted ADR.
+Roadmap hold: accepted [docs/adr/0011-post-256bit-ecc-roadmap.md](adr/0011-post-256bit-ecc-roadmap.md) pauses proactive external-review outreach under issues #29-#31 and audit commissioning under issue #32 while keeping issues #29-#32 as release blockers and continuing to welcome voluntary feedback and `SECURITY.md` reports. Retain this template for use when proactive outreach resumes under a superseding accepted ADR.
 
 ## Short Note
 

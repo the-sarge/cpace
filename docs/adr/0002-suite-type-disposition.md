@@ -11,6 +11,8 @@ review-runs:
 
 **Accepted (2026-06-10).** This ADR captures a v1.0.0 freeze decision surfaced by external code review (item B1). Gated per the project's ADR policy: the `ras consider` run above returned accept-with-revisions; the revisions were applied via a maintainer-decided resolution pass (`ras fix --decisions`) and re-gated, with `ras verify` returning clean (unresolved: []). Evidence trail: PR #66 comments and DEV-JOURNAL cpace.S15. The decision is ratified; the implementation-verification gates below bind the implementing change before v1.0.0 is tagged. Status may later record `implemented at <sha>` once implementation lands.
 
+> **Amendment (2026-12-03, [ADR-0011](0011-post-256bit-ecc-roadmap.md) Decision 6):** The future option described below of defaulting an omitted/zero `Config.Suite` (or its modern `Input.Suite` equivalent) to `CPACE-RISTR255-SHA512` is closed. Shipped `Start` and `Respond` remain fixed to `CPACE-RISTR255-SHA512`, while any new multi-suite classical entry points must require explicit caller suite selection, reject an omitted or zero suite with `ErrInvalidInput`, bind the selected suite into `CI`, enforce matching suite headers across messages A, B, and C, and never auto-select or fall back based on an untrusted wire suite byte.
+
 ## Context
 
 `api.go:22-28` exports `Suite byte` together with the single constant `SuiteCPaceRistretto255SHA512 Suite = 0x01`. No exported function takes a `Suite` parameter, no exported method returns a `Suite`, and no `Config` field has type `Suite`. The constant is used internally only at `framing.go:7` as `wireSuite byte = byte(SuiteCPaceRistretto255SHA512)`, where the type is immediately discarded.
