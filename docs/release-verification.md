@@ -4,49 +4,50 @@ Official releases are published as signed annotated Git tags. The canonical sour
 
 ## Verify A Release Tag
 
-Git verifies SSH signatures against an allowed signers file. CI uses the checked-in signer snapshot at `.github/allowed_signers`. Because that file is read from the tagged source tree, consumers should cross-check it against the maintainer's current public GitHub SSH keys before relying on it.
-
-If this is the first time verifying this project's SSH-signed tags, create a project-specific allowed signers file from the maintainer's public GitHub SSH keys:
+Git verifies SSH signatures against an allowed signers file. CI uses the checked-in seven-entry project signer catalogue at `.github/allowed_signers`. Because `.github/allowed_signers` lives inside the source tree and the maintainer's GitHub account may also hold non-release SSH keys, keep fetched GitHub account keys in a **comparison-only** file and build your active verifier (`~/.config/git/cpace-allowed-signers`) strictly from authorized release-signer entries authenticated independently of the release tag being checked (replace any `~/.config/git/cpace-allowed-signers` previously generated from all GitHub account keys):
 
 ```sh
 mkdir -p ~/.config/git
+# 1. Fetch the maintainer's GitHub account keys into a comparison-only file (never pass this directly to git verify-tag).
 curl -fsSL https://github.com/the-sarge.keys |
   awk 'NF { print "the-sarge@the-sarge.com " $0 }' \
-  > ~/.config/git/cpace-allowed-signers
+  > ~/.config/git/cpace-github-keys
+
+# 2. Cross-check an independently authenticated copy of the project's authorized release signers
+#    (for example, .github/allowed_signers from a previously trusted checkout) against the fetched account keys.
+awk '{ print $2 " " $3 }' .github/allowed_signers | sort -u > /tmp/cpace-authorized-keys
+awk '{ print $2 " " $3 }' ~/.config/git/cpace-github-keys | sort -u > /tmp/cpace-github-keys
+missing="$(comm -23 /tmp/cpace-authorized-keys /tmp/cpace-github-keys)"
+test -z "$missing" || { printf 'authorized signer keys missing from GitHub keys:\n%s\n' "$missing" >&2; exit 1; }
+
+# 3. Install ONLY the authorized release-signer entries (never extra account-only keys) as the active verifier.
+cp .github/allowed_signers ~/.config/git/cpace-allowed-signers
 ```
 
-Review the key fingerprints:
+Review the active verifier's fingerprints and confirm they match the authorized release-signer set (and exclude any account-only GitHub keys):
 
 ```sh
 ssh-keygen -lf ~/.config/git/cpace-allowed-signers
 ```
 
-If you have a checkout of the release source, verify that every checked-in signer key blob still appears in the freshly fetched maintainer keys. Extra fetched GitHub account keys are not trusted automatically; investigate them before adding them to an allowed signers file:
-
-```sh
-awk '{ print $2 " " $3 }' .github/allowed_signers | sort -u > /tmp/cpace-checked-in-keys
-awk '{ print $2 " " $3 }' ~/.config/git/cpace-allowed-signers | sort -u > /tmp/cpace-github-keys
-missing="$(comm -23 /tmp/cpace-checked-in-keys /tmp/cpace-github-keys)"
-test -z "$missing" || { printf 'checked-in signer keys missing from GitHub keys:\n%s\n' "$missing" >&2; exit 1; }
-```
-
-Then either verify with that file for this command:
+Then either verify with that authorized-signers file for this command:
 
 ```sh
 git -c gpg.ssh.allowedSignersFile="$HOME/.config/git/cpace-allowed-signers" \
   verify-tag vX.Y.Z
 ```
 
-or configure it as the default SSH allowed signers file:
+or configure that same authorized-signers file as the default SSH allowed signers file:
 
 ```sh
 git config --global gpg.ssh.allowedSignersFile \
   ~/.config/git/cpace-allowed-signers
 ```
 
-If you already maintain a global allowed signers file, append the generated
-`the-sarge@the-sarge.com` entries to that file instead of replacing your
-existing Git configuration.
+If you already maintain a global allowed signers file, append only the authorized
+`the-sarge@the-sarge.com` release-signer entries from `~/.config/git/cpace-allowed-signers`
+to that file instead of replacing your existing Git configuration (and remove any
+extra account-only keys added by earlier instructions).
 
 Fetch tags and verify the tag signature:
 
@@ -71,7 +72,7 @@ If `git verify-tag` reports a different signer identity or cannot verify the
 signature, do not treat the release as authentic until the discrepancy is
 resolved.
 
-If a security advisory or credible adverse cryptanalysis undermines the signing algorithm's authentication guarantee (for example, an Ed25519 signature-forgery break), **suspend reliance on affected release identities even when `git verify-tag` still reports a good signature from an expected key.** Do not resume reliance until you can independently authenticate recovery guidance and establish trust in the specific release identity (noting that a notice authenticated solely through an affected key or record does not lift suspension, and an SBOM attestation establishes facts about the SBOM subject rather than replacing canonical signed-tag verification). If independent verification is unavailable, keep suspension in effect. See `SECURITY.md` for maintainer incident triage and signer-rotation policy.
+If a security advisory or credible adverse cryptanalysis undermines the signing algorithm's authentication guarantee (for example, an Ed25519 signature-forgery break), **suspend reliance on affected release identities even when `git verify-tag` still reports a good signature from an expected authorized key.** Do not resume reliance or install a replacement signer set until you can independently authenticate recovery guidance and establish trust in both the replacement signer set and the specific release identity (noting that a notice authenticated solely through an affected key or record does not lift suspension, and an SBOM attestation establishes facts about the SBOM subject rather than replacing canonical signed-tag verification). If independent verification is unavailable, keep suspension in effect. See `SECURITY.md` for maintainer incident triage and signer-rotation policy.
 
 To inspect the signed tag and the commit it names:
 
