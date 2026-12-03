@@ -71,6 +71,8 @@ If `git verify-tag` reports a different signer identity or cannot verify the
 signature, do not treat the release as authentic until the discrepancy is
 resolved.
 
+If a security advisory or credible adverse cryptanalysis undermines the signing algorithm's authentication guarantee (for example, an Ed25519 signature-forgery break), **suspend reliance on affected release identities even when `git verify-tag` still reports a good signature from an expected key.** Do not resume reliance until you can independently authenticate recovery guidance and establish trust in the specific release identity (noting that a notice authenticated solely through an affected key or record does not lift suspension, and an SBOM attestation establishes facts about the SBOM subject rather than replacing canonical signed-tag verification). If independent verification is unavailable, keep suspension in effect. See `SECURITY.md` for maintainer incident triage and signer-rotation policy.
+
 To inspect the signed tag and the commit it names:
 
 ```sh
