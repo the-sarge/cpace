@@ -1,18 +1,18 @@
 # External Review Handoff
 
-Date: 2026-08-01
+Date: 2026-12-03
 
 Target module: `github.com/the-sarge/cpace`
 
-Last released tag: `v0.1.2`
+Last released tag: `v0.1.3` (signed annotated prerelease tag, published 2026-08-01; `v0.1.2` at `4e661bc1f925ebedf1f270668129d85bab73e468` is historical)
 
-Last released commit: `4e661bc1f925ebedf1f270668129d85bab73e468`
+Last released commit: `b4174c6bf4bae78f4081c3d6d6baebff5f1cbbf1` (documentation-only descendant of frozen `v0.1.3` candidate source `1f19e278112fa037890848ed6c086addeffdca4e`)
 
-Current evidence status: see `docs/evidence-baseline.md`. The dependency, vulnerability, and SAST/gosec lane is current for the frozen `v0.1.3` candidate in `docs/evidence/1f19e27-20260731/`; Capslock, security/spec audit, and Go 1.26.4 to Go 1.26.5 vector stability are current in `docs/evidence/1f19e27-20260731-protocol/`; paired long fuzz is current in `docs/evidence/1f19e27-20260731-fuzz/` with a recorded Intel all-target deadline non-pass and same-host targeted recovery; the point-in-time GitHub release-control capture is current in `docs/evidence/1f19e27-20260801-github/`; and `docs/evidence/1f19e27-20260801-candidate/` assembles those lanes with the final pre-tag gate. The original `v0.1.2` packet and `docs/evidence/f7efa6a-20260619/` remain historical.
+Current evidence status: see `docs/evidence-baseline.md`. For the published `v0.1.3` candidate contract (`1f19e278112fa037890848ed6c086addeffdca4e`, Go 1.26.5), the dependency/vulnerability/SAST lane (`docs/evidence/1f19e27-20260731/`), Capslock/security-spec/vector lane (`docs/evidence/1f19e27-20260731-protocol/`), paired long-fuzz lane (`docs/evidence/1f19e27-20260731-fuzz/`, with a recorded Intel all-target deadline non-pass and same-host targeted recovery), point-in-time GitHub release-control capture (`docs/evidence/1f19e27-20260801-github/`), assembled August packet (`docs/evidence/1f19e27-20260801-candidate/`), signed-tag Release Validation ([run 30686073480](https://github.com/the-sarge/cpace/actions/runs/30686073480)), and consumer verification (issue #238) are complete. The older `v0.1.2` packet and June `docs/evidence/f7efa6a-20260619/` bundle are historical. Subsequent commits on `main` — including issue #308's confirmation-reflection fix and the classical 256-bit ECC / non-PQ analysis added to `docs/security-assessment.md` — are not covered by the pinned `v0.1.3` evidence lanes and require an exact-candidate refresh and re-pinning before any stronger release claim or resumed outreach.
 
-Latest complete multi-lane evidence packet: `docs/evidence/1f19e27-20260801-candidate/`, pinned to frozen source candidate `1f19e278112fa037890848ed6c086addeffdca4e`. It is project-side prerelease evidence, not independent cryptographic review or a production-readiness claim. The older `docs/evidence/f7efa6a-20260619/` packet is historical.
+Latest complete multi-lane evidence packet: `docs/evidence/1f19e27-20260801-candidate/`, pinned to frozen `v0.1.3` source `1f19e278112fa037890848ed6c086addeffdca4e`. It is project-side prerelease evidence, not independent cryptographic review or a production-readiness claim. The older June `docs/evidence/f7efa6a-20260619/` packet is historical.
 
-Frozen `v0.1.3` candidate source: `1f19e278112fa037890848ed6c086addeffdca4e`. Review package code against that exact commit. The dependency, vulnerability, SAST/gosec, Capslock, security/spec, cross-toolchain vector, paired long-fuzz, pre-publication GitHub release-control, and assembled pre-tag gate lanes are current for this candidate contract; signed-tag Release Validation and post-release verification remain pending publication work.
+Published `v0.1.3` candidate source: `1f19e278112fa037890848ed6c086addeffdca4e` (tagged at `b4174c6bf4bae78f4081c3d6d6baebff5f1cbbf1`). Voluntary reviewers inspecting current `main` should note the uncovered post-#308 confirmation-reflection change (`docs/key-confirmation-reflection.md`) and post-`1f19e27` security-assessment prose documented in `docs/evidence-baseline.md`.
 
 Status: auditable draft implementation. This package has not had independent
 cryptographic review and is not production-ready.
@@ -23,6 +23,8 @@ The immediate review goal is external review of the package-owned choices around
 CPace draft-21 integration, wire framing, caller-facing profile policy, and
 release evidence. This is separate from, and does not replace, independent
 cryptographic review before any production-ready claim.
+
+Proposed roadmap note: `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider`) proposes pausing proactive external-review outreach under issues #29-#31 and commissioning of independent cryptographic review under issue #32 while retaining issues #29-#32 as mandatory production-readiness blockers and continuing to welcome voluntary feedback and `SECURITY.md` reports. If ADR-0011 is accepted, retain this handoff for re-pinning and use when outreach resumes under a superseding accepted ADR.
 
 ## Primary References
 
@@ -92,18 +94,9 @@ outer negotiation that happens before CPace inputs are fixed.
 
 ## Evidence Snapshot
 
-`v0.1.2` is an SSH-signed annotated prerelease tag at commit
-`4e661bc1f925ebedf1f270668129d85bab73e468`. The tag-triggered Release
-Validation workflow passed `Check`, `Race`, `Govulncheck`, and `Gosec`; the
-Gosec job uploaded SARIF to GitHub Code Scanning:
+`v0.1.3` is an SSH-signed annotated prerelease tag at commit `b4174c6bf4bae78f4081c3d6d6baebff5f1cbbf1` (descended from frozen source `1f19e278112fa037890848ed6c086addeffdca4e`), published on 2026-08-01. Tag-triggered Release Validation ([run 30686073480](https://github.com/the-sarge/cpace/actions/runs/30686073480)) passed signed-tag verification, `Check`, `Race`, `Govulncheck`, `Gosec` with SARIF upload, CycloneDX SBOM generation/validation, GitHub/Sigstore attestation, and prerelease publication, and consumer verification completed on issue #238. Historical `v0.1.2` (`4e661bc1f925ebedf1f270668129d85bab73e468`, run `25588835119`) and the June `docs/evidence/f7efa6a-20260619/` bundle remain historical records.
 
-`https://github.com/the-sarge/cpace/actions/runs/25588835119`
-
-The `v0.1.2` prerelease contains the external-review packet, Go 1.26
-modernization, and refreshed evidence. It has no intended Go API,
-wire/protocol, dependency, or vector behavior change.
-
-The current evidence status and freshness caveats are indexed in `docs/evidence-baseline.md`. The Go 1.26.5 dependency/SAST, protocol/capability, and paired long-fuzz bundles cover frozen candidate source `1f19e278112fa037890848ed6c086addeffdca4e`, including bit-identical normalized vector outputs under Go 1.26.4 and Go 1.26.5 and a same-host targeted fuzz recovery for the recorded Intel deadline miss. The 2026-08-01 GitHub release-control bundle records mutable repository state against the same candidate contract, including the checked PR descendant limitation, empty alert sets, current Scorecard result, Nightly Fuzz failed-job recovery, and autoscaled runner availability. The assembled packet hash-links those lanes and records the pre-tag gate; signed-tag Release Validation remains pending publication work.
+The current evidence status and freshness caveats are indexed in `docs/evidence-baseline.md`. The assembled August packet `docs/evidence/1f19e27-20260801-candidate/` hash-links the Go 1.26.5 dependency/SAST, protocol/capability/cross-toolchain vector, paired long-fuzz (with recorded Intel deadline miss and same-host targeted recovery), and 2026-08-01 GitHub release-control bundles for `1f19e278112fa037890848ed6c086addeffdca4e`. Publication verification is complete for `v0.1.3`, while post-`v0.1.3` changes on `main` (including issue #308's confirmation-reflection fix and the newly added classical 256-bit ECC / non-PQ analysis in `docs/security-assessment.md`) are not covered by those pinned lanes and require a fresh exact-candidate refresh and re-pinning before any stronger release claim.
 
 Capslock capability-analysis evidence is recorded in `docs/capslock-report.md`; the exact-candidate rerun found unchanged classes and counts, and its pinned baseline and freshness caveat are indexed in `docs/evidence-baseline.md`.
 

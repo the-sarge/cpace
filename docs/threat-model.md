@@ -54,10 +54,23 @@ explicit key confirmation.
   that negotiation needs its own downgrade protection.
 - Multi-suite CPace support. This package intentionally implements only the
   Ristretto255/SHA-512 draft-21 suite.
+- Post-quantum adversaries and classical cryptanalytic breaks or significant weakening of the Edwards25519/Curve25519 prime-order group (Ristretto255). `CPACE-RISTR255-SHA512` is a classical 256-bit-ECC PAKE; it does not provide post-quantum confidentiality, post-quantum PAKE security, or CNSA 1.0/2.0 compliance.
 - Production-readiness claims before external review, independent cryptographic
   review, and exact-candidate evidence refresh are complete.
 
 ## Security Boundaries
+
+### Cryptographic Assumptions (Classical 256-Bit ECC)
+
+`CPACE-RISTR255-SHA512` relies on the prime-order Discrete Logarithm Problem (DLP) and Computational Diffie-Hellman (CDH) hardness of Ristretto255, a prime-order group abstraction implemented over Edwards25519 (RFC 9496 §4) with exact order `L = 2^252 + 27742317777372353535851937790883648493` (a 253-bit integer, approximately `2^252` elements). Its prime-order DLP and CDH hardness is equivalent to the corresponding prime-order DLP and CDH problems on Edwards25519/Curve25519. A hypothetical ECDLP advance leaves `SHA-512`, `HMAC-SHA512`, and `HKDF-SHA512` intact as standalone symmetric primitive assumptions, while CPace-derived `ISK` and exported keys are still exposed once the shared point `K` is recovered.
+
+If an adversary can solve prime-order ECDLP in Ristretto255 (classically or with a quantum computer), three distinct failure cases apply:
+
+- **Retrospective recovery (loss of forward secrecy):** Given the shared `Password`, reconstructable `CI` and `sid`, and both sides' transcript fields (`Ya`, `ADa`, `Yb`, `ADb`), one applicable ECDLP computation suffices to recover `K` and the `ISK`; reproducing a particular `Session.Export` output also requires the caller's application export parameters (`label`, `context`, and `length`).
+- **Offline password guessing (loss of offline dictionary resistance):** Given reconstructable generator inputs (`CI` and `sid`) plus confirmation-bearing evidence with matching initiator fields — either a complete passive confirmation-bearing A/B transcript (or equivalent reconstructed initiator inputs `Ya`, `ADa` alongside `Yb`, `ADb`, `tagB` or `tagA`) or a single responder message B (`Yb`, `ADb`, `tagB`) elicited by a probing initiator that already knows the A (`Ya`, `ADa`) it sent (an A-only observation carries no confirmation tag, and isolated B without initiator inputs lacks `Ya` and `ADa`) — one applicable ECDLP computation per candidate password suffices to test each guess offline. Repeated `CI` and `sid` values across exchanges can permit reuse of candidate-generator work, and actual per-guess cost and batching depend on the solver (`draft-irtf-cfrg-cpace-21` §10.12).
+- **Authentication and live responder-state exposure:** Solving ECDLP alone does not impersonate a peer without knowing `Password` because generator derivation depends on `Password`, but recovering `Password` via the offline attack above enables impersonation in later exchanges and can also compromise the **same pending responder exchange** if responder single-use state remains live before `Responder.Finish` or `Responder.Close` (message B delivers `Yb`, `ADb`, and `tagB` before message C is verified).
+
+Outer transport protection depends on both key agreement and endpoint authentication (RFC 9846, RFC 10024, RFC 9954). Plaintext links expose wire shares and tags immediately; classical TLS links carry ciphertext that may be decrypted retrospectively if the session's outer protection is defeated; and an authenticated TLS 1.3 hop that actually negotiates a post-quantum hybrid key exchange (such as `X25519MLKEM768` per RFC 10024) before CPace messages are sent as 1-RTT application data (excluding classical fallback and 0-RTT early data per RFC 9846 §2.3) protects passively recorded ciphertext up to TLS termination — where later compromise of an endpoint signature key alone leaves an honestly completed hybrid session's ciphertext protected as long as its session keys and key agreement remain secure. For **active** protection, hybrid key agreement does not substitute for endpoint authentication: server authentication and independent initiator admission credentials (including their trust chains) must withstand the modeled adversary, and the initiator must be authorized for the specific CPace identity, credential, or pairing before `Respond`. See `docs/integration-guidance.md`.
 
 ### Protocol Inputs
 

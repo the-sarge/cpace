@@ -8,6 +8,8 @@ Only `CPACE-RISTR255-SHA512` from `draft-irtf-cfrg-cpace-21` is implemented.
 The public API exposes initiator-responder mode only and requires explicit key
 confirmation before returning a `Session`.
 
+`CPACE-RISTR255-SHA512` is a classical 256-bit elliptic-curve PAKE, not a post-quantum protocol. Ristretto255 is a prime-order group abstraction implemented over Edwards25519 (RFC 9496 §4) with exact order `L = 2^252 + 27742317777372353535851937790883648493` (a 253-bit integer, approximately `2^252` elements), so its prime-order DLP and CDH hardness is equivalent to the corresponding prime-order DLP and CDH problems on Edwards25519/Curve25519. On December 2, 2026, an ONCD/NSA/CISA joint statement reported that U.S. "Super Intelligence" (SI) companies disclosed discoveries impacting "some cryptography currently in use" (assessing no immediate and widespread threat), urged expeditious infrastructure upgrades, and noted accelerated post-quantum readiness building on Executive Order 14412, without naming specific algorithms; independent December 2, 2026 commentary (including Filippo Valsorda's analysis of the accompanying NSA PQC acceleration notice) argued that 256-bit elliptic curves may face classical weakening. A hypothetical ECDLP advance leaves `SHA-512`, `HMAC-SHA512`, and `HKDF-SHA512` intact as standalone symmetric primitive assumptions, while still exposing CPace-derived `ISK` and exported keys once `K` is recovered: one applicable ECDLP suffices for retrospective `ISK` recovery given `Password`, reconstructable `CI`/`sid`, both shares (`Ya`, `Yb`), and both associated-data values (`ADa`, `ADb`) (plus export parameters for a specific `Session.Export` output); one applicable ECDLP per candidate password suffices for offline guessing given reconstructable `CI`/`sid` and either a complete passive confirmation-bearing A/B transcript (or reconstructed initiator inputs) or a responder message B elicited by a probing initiator that knows the corresponding A (an A-only capture has no confirmation tag, repeated `CI`/`sid` can permit generator reuse, and actual cost is solver-dependent); and recovering `Password` enables both later impersonation and compromise of the same pending responder exchange while its single-use state remains live before `Finish` or `Close`. This package does not satisfy CNSA 1.0/2.0 or post-quantum requirements. This classical 256-bit ECC and non-PQ analysis postdates the historical `1f19e27` exact-candidate self-audit (`docs/security-spec-audit.md`) and is recorded in `docs/evidence-baseline.md` for coverage in the next applicable security/spec review. See `docs/threat-model.md` and `docs/integration-guidance.md` for the detailed failure cases and outer hybrid-transport conditions.
+
 ## Secret-Dependent Behavior
 
 The implementation delegates Ristretto255 group operations and scalar field
@@ -92,6 +94,9 @@ Do not mark a release production-ready until:
 - `govulncheck -test ./...`, advisory `gosec`, and `staticcheck ./...` pass
 - this assessment and `docs/spec-matrix.md` are reviewed
 - no critical or high independent review findings remain
+- any active roadmap hold is resolved: proposed `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider`) proposes holding `v0.x` and pausing `v1.0.0`, proactive outreach (#29-#31), and independent audit commissioning (#32); if accepted, resuming a production-ready release requires a superseding accepted ADR under its re-entry triggers in addition to every gate above
 
 If draft-21 is superseded, freeze this package as a draft-21 implementation and
-plan a separate compatibility update.
+plan a separate compatibility update (because `DraftVersion` is bound into `CI`,
+any observable migration requires a separately accepted ADR; see proposed
+`docs/adr/0011-post-256bit-ecc-roadmap.md`).

@@ -3,7 +3,7 @@
 This checklist is for future prerelease or production-readiness candidates. It
 does not make the current package production-ready.
 
-Current target: `v0.1.3`, a single-suite prerelease that remains explicitly non-production-ready. Its exact scope and execution order are in [`docs/v0.1.3-release-plan.md`](v0.1.3-release-plan.md). ADR-0010 consideration and monorepo work are excluded; any later accepted breaking migration would target `v0.2.0`.
+Current release status: `v0.1.3` was published on 2026-08-01 as an explicitly non-production-ready single-suite prerelease (historical execution record in [`docs/v0.1.3-release-plan.md`](v0.1.3-release-plan.md), which excluded the unmerged `ADR-0010` monorepo proposal). No new release candidate is currently selected. Proposed [`docs/adr/0011-post-256bit-ecc-roadmap.md`](adr/0011-post-256bit-ecc-roadmap.md) (`status: proposed`, pending `ras consider`) proposes holding `v0.x` on single-suite `CPACE-RISTR255-SHA512`, withdrawing the unmerged `ADR-0010` monorepo proposal, and pausing `v1.0.0`, proactive external-review outreach (#29-#31), and independent audit commissioning (#32) until a superseding accepted ADR authorizes resuming release work under its re-entry triggers. Use this reusable checklist with a candidate-specific evidence record whenever a future release candidate is selected.
 
 ## 1. Freeze Candidate Scope
 

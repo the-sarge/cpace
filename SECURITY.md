@@ -35,6 +35,12 @@ Reports should include the affected version or commit, reproduction steps or
 proof-of-concept details when safe to share privately, expected impact, and any
 requested embargo or coordination constraints.
 
+### Public Cryptanalysis And Release-Signing Trust
+
+Private reporting above remains the required route for sensitive, unpatched, or embargoed vulnerabilities. Credible **public** cryptanalytic advances affecting this repository's primitives (such as Ristretto255/Edwards25519 or `SHA-512`) also trigger immediate maintainer triage under this security-response process regardless of whether a replacement suite or protocol is ready — covering affected `v0.x` prereleases, public security advisories, deprecation notices, and updated integration warnings.
+
+Because all entries in `.github/allowed_signers` currently use `ssh-ed25519` (enforced by `.github/workflows/release.yml` and documented in `docs/release-verification.md`), if credible adverse evidence affects Ed25519, maintainer triage must additionally assess how downstream consumers can authenticate security advisories and subsequent release tags and publish updated consumer verification guidance before relying on affected signatures.
+
 ## Secrets And Credentials
 
 Project secrets and credentials must not be committed to the repository,

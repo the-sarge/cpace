@@ -1,13 +1,15 @@
 # Project Plan
 
-Status: living release-readiness plan after publication of the single-suite `v0.1.3` prerelease. The next maintainer decision is whether to resume ADR-0010 consideration for a possible `v0.2.0`; external and cryptographic review issues #29-#32 remain the separate production-readiness path.
+Status: living release-readiness plan after publication of the single-suite `v0.1.3` prerelease. Proposed [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) (`status: proposed`, pending `ras consider` concurrence) proposes holding this module in `v0.x` prerelease on classical `CPACE-RISTR255-SHA512`, withdrawing the unmerged `ADR-0010` monorepo proposal (`4c7607719bd9ffe8e71640abb581fdfc76072c91`), pausing `v1.0.0`, proactive external-review outreach (#29-#31), and independent audit commissioning (#32), deferring standalone larger classical curves (`P-384` / `P-521`), and tracking hybrid PQ-PAKE (`draft-vos-cfrg-pqpake-04` / `CPaceOQUAKE`).
 
 This document tracks current work. Historical review triage remains in
 `docs/interview-results-triage.md`.
 
 ## Current Phase
 
-The single-suite `v0.1.3` prerelease was published from signed annotated tag commit `b4174c6bf4bae78f4081c3d6d6baebff5f1cbbf1`, descended from frozen clean candidate source `1f19e278112fa037890848ed6c086addeffdca4e`. [Release Validation run 30686073480](https://github.com/the-sarge/cpace/actions/runs/30686073480) and consumer-style tag, release, SBOM, checksum, attestation, and post-SARIF checks passed. Public API and package-profile policy decisions remain closed unless a new review finding reopens one. ADR-0008 records the narrow public-lifecycle thaw for `Initiator.Close` and `Responder.Close`; ADR-0009 records a broad Caller input replacement whose authorization is narrowly limited to its completed follow-up `Input` implementation. ADR-0010 consideration and monorepo proposal work remain deferred pending a separate maintainer decision; any later accepted migration would target `v0.2.0`. `v0.1.3` remains explicitly non-production-ready; external review issues #29-#31 and independent cryptographic review issue #32 remain blockers for a future production-readiness claim.
+The single-suite `v0.1.3` prerelease was published from signed annotated tag commit `b4174c6bf4bae78f4081c3d6d6baebff5f1cbbf1`, descended from frozen clean candidate source `1f19e278112fa037890848ed6c086addeffdca4e`. [Release Validation run 30686073480](https://github.com/the-sarge/cpace/actions/runs/30686073480) and consumer-style tag, release, SBOM, checksum, attestation, and post-SARIF checks passed. Issue #308's confirmation-reflection fix subsequently landed on `main`; per `docs/evidence-baseline.md`, the pinned `v0.1.3` evidence lanes do not cover post-#308 source commits and must be refreshed through the reusable exact-candidate process before any stronger release claim.
+
+Public API and package-profile policy decisions remain closed unless a new review finding or accepted ADR reopens one. ADR-0008 records the narrow public-lifecycle thaw for `Initiator.Close` and `Responder.Close`; ADR-0009 records the Caller input replacement that shipped role-local `Input` in `v0.1.3`. Following the December 2, 2026 ONCD/NSA/CISA joint statement and accompanying PQC acceleration notices and commentary, proposed [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) (`status: proposed`, pending `ras consider` / clean follow-up verification) proposes withdrawing the unmerged `ADR-0010` monorepo / `cpace-x25519` proposal (`4c7607719bd9ffe8e71640abb581fdfc76072c91`), holding `cpace` as an explicitly non-production-ready `v0.x` classical 256-bit ECC prerelease, pausing `v1.0.0`, proactive outreach (#29-#31), and independent audit commissioning (#32) while continuing to welcome voluntary feedback, deferring standalone `P-384` / `P-521` suites against explicit selection gates and re-entry triggers, and tracking `draft-vos-cfrg-pqpake-04` (`CPaceOQUAKE`) as a work-in-progress hybrid PQ-PAKE candidate discussed in CFRG. If ADR-0011 is accepted, this document will serve as the living tracking record for qualifying re-entry evidence (documented demand, pinned draft milestone and vectors, reviewed primitive version, or public technical analysis), while credible private or public adverse cryptanalytic evidence will route immediately through `SECURITY.md` regardless of replacement readiness — including assessing Ed25519 release-signing trust in `.github/allowed_signers` and consumer guidance if Ed25519 is affected. Issues #29-#32 remain open blockers for any future production-readiness claim.
 
 ## Release-Readiness PR Shape
 
@@ -18,7 +20,7 @@ Each release-readiness PR should include:
 - any residual risk or follow-up that remains after the PR;
 - README, changelog, security, and spec documentation updates when release
   posture changes.
-- no public API or package-profile changes except the ADR-0009 caller-input follow-up implementation already authorized by that accepted ADR; reopen the policy phase first if a new finding requires any other public API or package-profile change.
+- no public API or package-profile changes except accepted ADR exceptions; reopen the policy phase first if a new finding requires any other public API or package-profile change.
 
 ## Closed Policy Decisions
 
@@ -40,7 +42,7 @@ All rows below are closed and preserved as the policy/API decision record.
 2. Keep release-facing documentation led by the breaking pre-v1 `Config` → `Input` migration, exported `Suite` removal, and nil-safe `Session.Close` change, followed by the additive lifecycle and peer-share error APIs. State explicitly that the wire format and single draft-21 suite are unchanged.
 3. Keep the assembled issue #237 packet at `docs/evidence/1f19e27-20260801-candidate/` aligned with issue #33. The dependency/govulncheck, test-inclusive gosec, Capslock, security/spec audit, Go 1.26.4 to Go 1.26.5 vector-stability, paired long-fuzz, pre-publication GitHub release-control, final pre-tag gate, signed-tag Release Validation, and post-SARIF verification lanes are current for the published candidate contract.
 4. Preserve signed tag `v0.1.3`, [the published prerelease](https://github.com/the-sarge/cpace/releases/tag/v0.1.3), and [Release Validation run 30686073480](https://github.com/the-sarge/cpace/actions/runs/30686073480) as the immutable publication pointers; retain issues #29-#32 for the future production-readiness path.
-5. Keep ADR-0010 consideration and monorepo work outside this branch until the maintainer makes the separate post-`v0.1.3` decision.
+5. Gate proposed [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) through independent multi-agent review (`ras consider` / clean follow-up verification) before flipping it from `proposed` to `accepted` and applying its atomic acceptance-state updates across `docs/adr/0002-suite-type-disposition.md` and the living release/reviewer docs; if accepted, keep the withdrawn `ADR-0010` monorepo / `cpace-x25519` work out of scope and keep `v1.0.0`, proactive outreach (#29-#31), and audit commissioning (#32) paused until a superseding accepted ADR authorizes resuming under ADR-0011's re-entry triggers.
 
 ## Completed Evidence
 
@@ -73,7 +75,8 @@ Before any production-readiness claim:
   exact release commit;
 - execute the exact-candidate process in `docs/release-checklist.md`;
 - complete external review of package-owned framing and profile choices;
-- obtain independent cryptographic review.
+- obtain independent cryptographic review;
+- satisfy the release bar in `docs/security-assessment.md` (including any roadmap hold if proposed [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) is accepted).
 
 ## Later Investigation
 
