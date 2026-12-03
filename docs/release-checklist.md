@@ -148,25 +148,30 @@ Before tagging, confirm:
 
 ## 10. Signed Tag
 
-Create a signed annotated tag:
+Create and locally verify a signed annotated tag:
 
 ```sh
 git tag -s vX.Y.Z -m "vX.Y.Z"
 git verify-tag vX.Y.Z
+```
+
+Before pushing any tag, confirm no signer-authentication incident is active under [the Security Policy signer-incident procedure](../SECURITY.md#public-cryptanalysis-and-release-signing-trust); if triage determines the active signer can no longer authenticate releases, stop here — do **not** push the tag — and follow the suspension procedure below. Otherwise, push the signed tag:
+
+```sh
 git push origin vX.Y.Z
 ```
 
 Do not force-update a release tag. If a tag is wrong, document the mistake and
-cut a new tag. Before pushing any tag, confirm no signer-authentication incident is active under `SECURITY.md`; if triage determines the active signer can no longer authenticate releases, stop before `git push` and follow the suspension procedure below.
+cut a new tag.
 
 ## 11. Release Validation
 
-After pushing the tag, wait for the tag-triggered Release Validation workflow — **unless a signer-authentication incident triggers under `SECURITY.md`**, in which case do **not** wait for automatic publication (the workflow verifies against the pinned `.github/allowed_signers` catalogue and can still reach `gh release create` even after the signer's authentication guarantee has failed). When that suspension trigger fires for an affected tag already pushed:
+After pushing the tag, wait for the tag-triggered Release Validation workflow — **unless a signer-authentication incident triggers under [the Security Policy](../SECURITY.md#public-cryptanalysis-and-release-signing-trust)**, in which case do **not** wait for automatic publication (the workflow verifies against the pinned `.github/allowed_signers` catalogue and can still reach `gh release create` even after the signer's authentication guarantee has failed). When that suspension trigger fires for an affected tag already pushed:
 
 1. Immediately disable the `Release Validation` workflow (`gh workflow disable release.yml`); disabling prevents new runs but leaves already-queued or in-progress runs active.
-2. Identify every queued or in-progress `Release Validation` run for the affected tag (`gh run list --workflow release.yml --json databaseId,headBranch,status,conclusion`) and cancel each affected run (`gh run cancel <run-id>`).
+2. Enumerate **all pages** of workflow runs (`gh api --paginate 'repos/the-sarge/cpace/actions/workflows/release.yml/runs?per_page=100'`) rather than a truncated `gh run list` default, filter the returned metadata for every affected tag (matching `head_branch` / tag ref), and cancel every affected nonterminal run (`gh run cancel <run-id>`). Treat any failed or incomplete API listing as **unresolved containment** until a complete paginated enumeration succeeds.
 3. Wait until every affected run reaches a terminal state (`cancelled` or `completed`), record all affected run IDs in the incident record, and **exclude them from recovery reruns** (GitHub reruns reuse the original commit and ref).
-4. Check whether a GitHub Release was already created before cancellation completed (`gh release view vX.Y.Z`); route any already-published release through `SECURITY.md` incident triage (suspension/advisory/corroboration guidance) and resume tag pushes and publication only through an authenticated release path restored under ADR-0007.
+4. Check whether a GitHub Release was already created before cancellation completed (`gh release view vX.Y.Z`); route any already-published release through [Security Policy incident triage](../SECURITY.md#public-cryptanalysis-and-release-signing-trust) (suspension/advisory/corroboration guidance) and resume tag pushes and publication only through an authenticated release path restored under ADR-0007.
 
 Under normal (non-incident) publication, Release Validation must pass:
 
@@ -183,7 +188,7 @@ Confirm Code Scanning has no unexpected open alerts after SARIF ingestion. For r
 
 ## 12. Publish Release
 
-Under normal (non-incident) publication, the Release Validation workflow creates the GitHub release on publishing-eligible tag pushes and fails closed if a release for that tag already exists, so manual repair can happen without in-place asset replacement. (If a signer-authentication incident triggered during steps 10–11, follow the suspension and `SECURITY.md` triage procedure above rather than publishing through the affected signer.) Verify the published notes state:
+Under normal (non-incident) publication, the Release Validation workflow creates the GitHub release on publishing-eligible tag pushes and fails closed if a release for that tag already exists, so manual repair can happen without in-place asset replacement. (If a signer-authentication incident triggered during steps 10–11, follow the suspension and [Security Policy triage](../SECURITY.md#public-cryptanalysis-and-release-signing-trust) procedure above rather than publishing through the affected signer.) Verify the published notes state:
 
 - whether the release is production-ready;
 - the supported CPace draft, suite, and mode;

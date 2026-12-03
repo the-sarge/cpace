@@ -30,29 +30,24 @@ Review the active verifier's fingerprints and confirm they match the authorized 
 ssh-keygen -lf ~/.config/git/cpace-allowed-signers
 ```
 
-Then either verify with that authorized-signers file for this command:
+Fetch tags from the repository before verifying:
+
+```sh
+git fetch --tags https://github.com/the-sarge/cpace.git
+```
+
+Then verify the fetched tag using either the explicit per-command override (recommended, immune to conflicting repository/worktree/global Git configuration):
 
 ```sh
 git -c gpg.ssh.allowedSignersFile="$HOME/.config/git/cpace-allowed-signers" \
   verify-tag vX.Y.Z
 ```
 
-or configure that same authorized-signers file as the default SSH allowed signers file:
+or the persistent checkout-local configuration path (point this CPace checkout at the dedicated file and confirm the effective value before running bare `git verify-tag`, because a repo/worktree setting overrides global configuration and a shared global file could retain extra keys for the same principal):
 
 ```sh
-git config --global gpg.ssh.allowedSignersFile \
-  ~/.config/git/cpace-allowed-signers
-```
-
-If you already maintain a global allowed signers file, append only the authorized
-`the-sarge@the-sarge.com` release-signer entries from `~/.config/git/cpace-allowed-signers`
-to that file instead of replacing your existing Git configuration (and remove any
-extra account-only keys added by earlier instructions).
-
-Fetch tags and verify the tag signature:
-
-```sh
-git fetch --tags https://github.com/the-sarge/cpace.git
+git config --local gpg.ssh.allowedSignersFile "$HOME/.config/git/cpace-allowed-signers"
+git config --show-origin --get gpg.ssh.allowedSignersFile
 git verify-tag vX.Y.Z
 ```
 
@@ -109,10 +104,11 @@ Expected output:
 Joshua Sargent <the-sarge@the-sarge.com>
 ```
 
-Then verify the tag signature:
+Then verify the tag signature with the dedicated authorized-signers file (using the explicit per-command override, or bare `git verify-tag vX.Y.Z` only after confirming `git config --show-origin --get gpg.ssh.allowedSignersFile` resolves to `$HOME/.config/git/cpace-allowed-signers`):
 
 ```sh
-git verify-tag vX.Y.Z
+git -c gpg.ssh.allowedSignersFile="$HOME/.config/git/cpace-allowed-signers" \
+  verify-tag vX.Y.Z
 ```
 
 The signature identity and tagger identity should both correspond to the
