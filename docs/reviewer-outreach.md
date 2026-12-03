@@ -75,6 +75,7 @@ Primary files for review:
 
 Open release blockers:
 
+- lift the accepted [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) roadmap hold via a superseding accepted ADR and satisfy the complete [Release Bar](security-assessment.md#release-bar);
 - external review of package-owned framing, context-info construction, and
   profile choices;
 - independent cryptographic review;

@@ -107,13 +107,7 @@ security gates, and VEX records are documented in `docs/security-gates.md` and
 
 ## Release Readiness
 
-Before any production-readiness claim, the project must complete long fuzzing,
-dependency review, security/spec documentation audit, external review of
-package-owned framing/profile choices, and independent cryptographic review.
-Dependency, fuzz, and security/spec audit evidence is recorded in
-`docs/dependency-review.md`, `docs/fuzz-evidence.md`, and
-`docs/security-spec-audit.md`; remaining work is tracked in
-`docs/project-plan.md`.
+Before any production-readiness claim, a superseding accepted ADR must lift the accepted [ADR-0011](docs/adr/0011-post-256bit-ecc-roadmap.md) roadmap hold, and the project must satisfy the complete [Release Bar](docs/security-assessment.md#release-bar), including long fuzzing, dependency review, security/spec documentation audit, external review of package-owned framing/profile choices, and independent cryptographic review. Dependency, fuzz, and security/spec audit evidence is recorded in `docs/dependency-review.md`, `docs/fuzz-evidence.md`, and `docs/security-spec-audit.md`; remaining work is tracked in `docs/project-plan.md`.
 
 Supported scope for the initial implementation:
 

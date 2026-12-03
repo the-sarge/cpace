@@ -119,6 +119,7 @@ Current compensating fuzz signal remains maintainer-controlled long fuzzing, sch
 
 ## Remaining Release Blockers
 
+- Lift the accepted [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) roadmap hold via a superseding accepted ADR and satisfy the complete [Release Bar](security-assessment.md#release-bar).
 - Complete external review of package-owned framing, CI construction, and
   profile choices.
 - Obtain independent cryptographic review before any production-ready claim.
