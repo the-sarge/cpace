@@ -106,7 +106,7 @@ Use `docs/release-checklist.md` for future release candidates. See
 `CONTRIBUTING.md` before opening public issues or pull requests; commits must
 include DCO signoffs.
 
-Roadmap note: proposed `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider`) proposes holding this module in `v0.x` prerelease and pausing `v1.0.0`, proactive external-review outreach (#29-#31), and independent audit commissioning (#32) until a superseding accepted ADR resumes release work under its re-entry triggers.
+Roadmap note: proposed `docs/adr/0011-post-256bit-ecc-roadmap.md` (`status: proposed`, pending `ras consider` concurrence) proposes holding this module in `v0.x` prerelease and pausing `v1.0.0`, proactive external-review outreach (#29-#31), and independent audit commissioning (#32) until a superseding accepted ADR lifts the hold and resumes those paused activities under its re-entry triggers; routine non-production `v0.x` maintenance prereleases remain permitted using `docs/release-checklist.md` and the applicable exact-candidate evidence process.
 
 ## License
 
