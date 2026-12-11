@@ -544,7 +544,14 @@ func expectScalars(c *checker, nodePath string, n *yaml.Node, want map[string]st
 		return false
 	}
 	for key, expected := range want {
-		expectExactScalar(c, nodePath+"."+key, mapping(n, key), expected)
+		child := mapping(n, key)
+		if child == nil && expected == "" {
+			// A missing key would otherwise read as "" and satisfy an
+			// accepted empty value, such as the setup-go GOTOOLCHAIN override.
+			c.fail(nodePath+"."+key, "missing key; want explicit empty value")
+			continue
+		}
+		expectExactScalar(c, nodePath+"."+key, child, expected)
 	}
 	return true
 }

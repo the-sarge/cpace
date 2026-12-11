@@ -506,6 +506,12 @@ func setupGoStep() releaseStepPolicy {
 	return releaseStepPolicy{
 		name:       "Set up Go",
 		usesPrefix: "actions/setup-go@",
+		// setup-go reads go.mod's toolchain line only when GOTOOLCHAIN is not
+		// "local"; clearing it for this step keeps the workflow-level local
+		// setting from downgrading the selection to the go directive.
+		env: map[string]string{
+			"GOTOOLCHAIN": "",
+		},
 		with: map[string]string{
 			"go-version-file": "go.mod",
 			"cache":           "true",

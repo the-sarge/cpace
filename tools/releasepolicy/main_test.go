@@ -633,6 +633,30 @@ func TestReleasePolicyRejectsInvalidWorkflows(t *testing.T) {
 			wantPath: "release.yml:jobs.check.steps[1].uses",
 		},
 		{
+			name: "setup go toolchain override removed",
+			mutate: func(t *testing.T, in string) string {
+				return replaceFirst(t, in, "        env:\n          GOTOOLCHAIN: ''\n        with:\n          go-version-file: go.mod\n", "        with:\n          go-version-file: go.mod\n")
+			},
+			want:     "missing mapping",
+			wantPath: "release.yml:jobs.check.steps[1].env",
+		},
+		{
+			name: "setup go toolchain override key missing",
+			mutate: func(t *testing.T, in string) string {
+				return replaceFirst(t, in, "        env:\n          GOTOOLCHAIN: ''\n", "        env: {}\n")
+			},
+			want:     "missing key; want explicit empty value",
+			wantPath: "release.yml:jobs.check.steps[1].env.GOTOOLCHAIN",
+		},
+		{
+			name: "setup go toolchain override set to local",
+			mutate: func(t *testing.T, in string) string {
+				return replaceFirst(t, in, "          GOTOOLCHAIN: ''\n", "          GOTOOLCHAIN: local\n")
+			},
+			want:     "got \"local\", want \"\"",
+			wantPath: "release.yml:jobs.check.steps[1].env.GOTOOLCHAIN",
+		},
+		{
 			name: "go environment report changed",
 			mutate: func(t *testing.T, in string) string {
 				return mustReplaceOnce(t, in, "          go env GOTOOLCHAIN GOPROXY GOSUMDB", "          go env GOTOOLCHAIN")
@@ -1180,6 +1204,16 @@ func countFindingsContaining(findings []finding, want string) int {
 		}
 	}
 	return count
+}
+
+// replaceFirst mutates only the first occurrence, for text the accepted
+// workflow repeats in every job, such as the setup-go step.
+func replaceFirst(t *testing.T, in, old, new string) string {
+	t.Helper()
+	if !strings.Contains(in, old) {
+		t.Fatalf("mutation target %q not found", old)
+	}
+	return strings.Replace(in, old, new, 1)
 }
 
 func mustReplaceOnce(t *testing.T, in, old, new string) string {
