@@ -1,0 +1,11 @@
+# Improvements to consider during related work
+
+These reminders have no schedule and add no release or review gate. When a trigger matches, check the linked record and the current code. If the reason still holds and the change fits the work already requested, explain the fit. Otherwise leave it for later. If the work resolves the concern or makes it obsolete, record why and reconcile the GitHub and OmniFocus entries.
+
+| When the change touches | Question to consider | Where to look and what to preserve |
+| --- | --- | --- |
+| A scan rule, the SAST job or step identity, or the order of scan and report steps | [Can the checks share scan facts?](https://github.com/the-sarge/cpace/issues?q=is%3Aissue+in%3Atitle+%22Share+scan+facts%22) | `tools/releasepolicy/main.go:40–73` and `tools/releasepolicy/gosec_policy.go:19–159` read the same files for separate checks. Reconsider sharing parsed facts only if the change would duplicate identity or ordering logic. Preserve separate verdicts, errors, finding order and counts, and the release workflow's independent policy. |
+| Adding or moving a file read by the Release policy checker, or a missed local `check:changed` run | [Does local routing cover the checker inputs?](https://github.com/the-sarge/cpace/issues?q=is%3Aissue+in%3Atitle+%22Check+release+input+routing%22) | Compare the reads in `tools/releasepolicy/main.go`, `gosec_policy.go` and the Accepted release policy in `policy.go:466–483` with `scripts/classify-check-changes.sh:56–66`. Consider a one-way check against the actual classifier. Keep intentional extra triggers and early classification without Go. |
+| Changing Go-tool routing, its catalogue or which files the guard scans | [Does Go-tool discovery reach the guard?](https://github.com/the-sarge/cpace/issues?q=is%3Aissue+in%3Atitle+%22Exercise+Go-tool+discovery%22) | `scripts/test-go-tools.sh:80–199` tests matching and workflow discovery separately. Consider running the real selection and check together in a small temporary Git repository. Preserve matcher and pinned installation coverage. |
+
+The links find the reminders by title, including closed records. The [regression coverage plan](../adr/2026-12-12-regression-coverage-plan.md#decisions-for-related-work) records why they were deferred. Recheck assumptions if the files move.
