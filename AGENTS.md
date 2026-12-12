@@ -24,3 +24,7 @@ The live taxonomy is dimensional (`priority/*`, `kind/*`, `area/*`, plus `releas
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` (domain glossary) + `docs/adr/` (decision records) at the repo root. See `docs/agents/domain.md`.
+
+### Improvements to consider during related work
+
+Consult [opportunistic improvements](docs/agents/opportunistic-improvements.md) when changing scan rules, SAST job or step identity or order, Release policy checker inputs or their local routing, or Go-tool routing, catalogue or file discovery. Mention a matching reminder in your plan and judge whether it fits the authorized work. Leave unrelated changes out of scope.
