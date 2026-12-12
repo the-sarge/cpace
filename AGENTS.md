@@ -27,4 +27,4 @@ Single-context: one `GLOSSARY.md` (domain glossary) + `docs/adr/` (decision reco
 
 ### Improvements to consider during related work
 
-When changing scan rules or step order, Release policy checker inputs or routing, or Go-tool selection, consult [opportunistic improvements](docs/agents/opportunistic-improvements.md). Mention a matching reminder in your plan and judge whether it fits the authorized work. Leave unrelated changes out of scope.
+Consult [opportunistic improvements](docs/agents/opportunistic-improvements.md) when changing scan rules, SAST job or step identity or order, Release policy checker inputs or their local routing, or Go-tool routing, catalogue or file discovery. Mention a matching reminder in your plan and judge whether it fits the authorized work. Leave unrelated changes out of scope.
