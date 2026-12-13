@@ -1,10 +1,10 @@
 # Architecture deepening program — 2026-12-12
 
-**Status** — Planning complete. Implementation has not started.
+**Status** — Slice 1 complete. Slice 2 remains unblocked.
 
 ## What this is
 
-This program preserves two examples of existing cpace behavior that could drift without detection. The [track plan](2026-12-12-regression-coverage-plan.md) owns the decisions and acceptance criteria. The [program tracker](https://github.com/the-sarge/cpace/issues?q=is%3Aissue+in%3Atitle+%22cpace+architecture+program+2026-12-12%22) owns the live mapping. Issue links are pending publication.
+This program preserves two examples of existing cpace behavior that could drift without detection. The [track plan](2026-12-12-regression-coverage-plan.md) owns the decisions and acceptance criteria. The [program tracker (#337)](https://github.com/the-sarge/cpace/issues/337) owns the live mapping.
 
 ## Outcomes that require no implementation
 
@@ -14,11 +14,11 @@ Three [opportunistic improvements](../agents/opportunistic-improvements.md) are 
 
 ## Tracks, dependencies and frontier
 
-| Track | Plan | Parent issue | Blocked by | Size | Initial frontier |
+| Track | Plan | Parent issue | Blocked by | Size | Current frontier |
 | --- | --- | --- | --- | --- | --- |
-| 1. Regression coverage | [Plan](2026-12-12-regression-coverage-plan.md) | pending | None | Two independent changes | Slices 1 and 2 |
+| 1. Regression coverage | [Plan](2026-12-12-regression-coverage-plan.md) | [Regression coverage (#331)](https://github.com/the-sarge/cpace/issues/331) | None | Two independent changes | Slice 2 |
 
-Start with [Slice 1](2026-12-12-regression-coverage-plan.md#slice-1--exchange-compatibility) for the higher-value compatibility check. [Slice 2](2026-12-12-regression-coverage-plan.md#slice-2--fuzz-task-execution) can proceed in parallel in its own worktree. They exercise separate test surfaces and share no new fixtures. There are no cross-track dependencies.
+[Slice 1](2026-12-12-regression-coverage-plan.md#slice-1--exchange-compatibility) is complete ([#332](https://github.com/the-sarge/cpace/issues/332)). [Slice 2](2026-12-12-regression-coverage-plan.md#slice-2--fuzz-task-execution) has no blockers ([#333](https://github.com/the-sarge/cpace/issues/333)). They exercise separate test surfaces and share no new fixtures. There are no cross-track dependencies.
 
 ## Rules that bind the track
 

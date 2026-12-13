@@ -1,7 +1,7 @@
 # Regression coverage implementation plan
 
 - **Date** — 2026-12-12
-- **Status** — Accepted plan, awaiting implementation. This document records test work under existing decisions. It creates no ADR or release exception.
+- **Status** — Slice 1 complete. Slice 2 remains independent and unblocked. This document records test work under existing decisions. It creates no ADR or release exception.
 - **Track** — 1 of 1 in the [2026-12-12 program](2026-12-12-architecture-deepening-program.md). No dependencies.
 - **Normative scope** — Current outcomes, boundaries, invariants, evidence, blockers and stops. Audit history belongs in the linked review discussion when available.
 
@@ -26,10 +26,10 @@ Approve two maintained, example-level regression tests in the existing test lane
 
 | Slice | Disposition | Delivers | Blocked by | Temporary seam to remove |
 | --- | --- | --- | --- | --- |
-| 1 | New | A fixed exchange from Caller input through Session output | None | None |
-| 2 | New | Observed worker calls and aggregate result from the real fuzz task | None | None |
+| 1 | [Complete (#332)](https://github.com/the-sarge/cpace/issues/332) | A fixed exchange from Caller input through Session output | None | None |
+| 2 | [Unblocked (#333)](https://github.com/the-sarge/cpace/issues/333) | Observed worker calls and aggregate result from the real fuzz task | None | None |
 
-Both can start independently. No unmerged work or unresolved review is a prerequisite. Each numbered slice is one intended pull request. The section heading identifies its contract.
+The slices are independent. No unmerged work or unresolved review is a prerequisite. Each numbered slice is one intended pull request. The section heading identifies its contract.
 
 ## Implementation slices
 
@@ -75,7 +75,7 @@ Clear inherited fuzz variables including `FUZZ_RACE`, `FUZZ_MAX_WALL_MINUTES`, `
 
 ## Acceptance criteria
 
-- [ ] Slice 1 pins the three messages and both Sessions against the stated static example, detects the temporary export mismatch, and labels the responder edits correctly. Expected bytes are independent of runtime computation.
+- [x] Slice 1 pins the three messages and both Sessions against the stated static example, detects the temporary export mismatch, and labels the responder edits correctly. Expected bytes are independent of runtime computation.
 - [ ] Slice 2 observes the stated argument vectors, multiplicities, diagnostics and exit results for the three rows through the real Task entry point. No real fuzz run or repository registry change occurs in the fixture.
 - [ ] Each slice independently preserves production files, public behavior, existing tests and dependency policy. Check the changed paths and focused results for that slice only.
 
