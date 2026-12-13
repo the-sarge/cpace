@@ -1,6 +1,6 @@
 # Architecture deepening program — 2026-12-12
 
-**Status** — Slice 1 complete. Slice 2 remains unblocked.
+**Status** — Both slices complete.
 
 ## What this is
 
@@ -16,9 +16,9 @@ Three [opportunistic improvements](../agents/opportunistic-improvements.md) are 
 
 | Track | Plan | Parent issue | Blocked by | Size | Current frontier |
 | --- | --- | --- | --- | --- | --- |
-| 1. Regression coverage | [Plan](2026-12-12-regression-coverage-plan.md) | [Regression coverage (#331)](https://github.com/the-sarge/cpace/issues/331) | None | Two independent changes | Slice 2 |
+| 1. Regression coverage | [Plan](2026-12-12-regression-coverage-plan.md) | [Regression coverage (#331)](https://github.com/the-sarge/cpace/issues/331) | None | Two independent changes | None |
 
-[Slice 1](2026-12-12-regression-coverage-plan.md#slice-1--exchange-compatibility) is complete ([#332](https://github.com/the-sarge/cpace/issues/332)). [Slice 2](2026-12-12-regression-coverage-plan.md#slice-2--fuzz-task-execution) has no blockers ([#333](https://github.com/the-sarge/cpace/issues/333)). They exercise separate test surfaces and share no new fixtures. There are no cross-track dependencies.
+[Slice 1](2026-12-12-regression-coverage-plan.md#slice-1--exchange-compatibility) is complete ([#332](https://github.com/the-sarge/cpace/issues/332)). [Slice 2](2026-12-12-regression-coverage-plan.md#slice-2--fuzz-task-execution) is complete ([#333](https://github.com/the-sarge/cpace/issues/333)). They exercise separate test surfaces and share no new fixtures. There are no cross-track dependencies.
 
 ## Rules that bind the track
 
