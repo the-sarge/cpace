@@ -214,4 +214,94 @@ assert_dispatch lint-failure ".github/workflows/release.yml" "quick
 release:policy
 release:lint" release:lint
 
+# Exercise real fuzz workers with a private registry and only Go replaced.
+(
+  fuzz_repo="$tmpdir/fuzz-repo"
+  mkdir -p "$fuzz_repo/scripts" "$fuzz_repo/.github" "$fuzz_repo/bin"
+  cp "$repo_root/Taskfile.yml" "$fuzz_repo/"
+  cp "$repo_root/scripts/validate-fuzz-inputs.sh" "$fuzz_repo/scripts/"
+  cat >"$fuzz_repo/.github/fuzz-targets.json" <<'EOF'
+[
+  {"target":"FuzzOne","package":".","binary":"fuzz_one"},
+  {"target":"FuzzTwo","package":".","binary":"fuzz_two"}
+]
+EOF
+  cat >"$fuzz_repo/bin/go" <<'EOF'
+#!/bin/sh
+set -eu
+call=$(mktemp "$CPACE_TEST_CALLS/call.XXXXXX")
+jq -cn --args '{
+  argv: $ARGS.positional, race: env.FUZZ_RACE, workers: (env.FUZZ_TEST_PARALLEL // ""),
+  procs: (env.GOMAXPROCS // ""), duration: env.FUZZTIME, parallel: env.PARALLEL
+}' -- "$@" >"$call"
+if [ "${CPACE_TEST_FAIL_TARGET:-}" != "" ] && [ "${4:-}" = "-fuzz=$CPACE_TEST_FAIL_TARGET" ]; then
+  echo "simulated failure for $CPACE_TEST_FAIL_TARGET" >&2
+  exit 42
+fi
+EOF
+  chmod +x "$fuzz_repo/bin/go"
+  export PATH="$fuzz_repo/bin:$PATH"
+
+  run_fuzz() {
+    name=$1
+    shift
+    out="$tmpdir/$name.out"
+    export CPACE_TEST_CALLS="$tmpdir/$name.calls"
+    mkdir "$CPACE_TEST_CALLS"
+    unset FUZZTIME PARALLEL FUZZ_RACE GOMAXPROCS FUZZ_TEST_PARALLEL FUZZ_MAX_WALL_MINUTES CPACE_TEST_FAIL_TARGET
+    export FUZZTIME=1s PARALLEL=2
+    for assignment in "$@"; do
+      export "$assignment"
+    done
+    status=0
+    "$real_task" --silent --dir "$fuzz_repo" fuzz >"$out" 2>&1 || status=$?
+  }
+
+  fuzz_fail() {
+    echo "$name (status $status): $1" >&2
+    cat "$out" >&2
+    exit 1
+  }
+
+  assert_workers() {
+    # Each invocation owns a file. Compare only after Task exits, in target order.
+    flag=$1 race=$2 workers=$3 procs=$4
+    set -- "$CPACE_TEST_CALLS"/call.*
+    if [ "$#" -ne 2 ] || ! jq -se --arg flag "$flag" --arg race "$race" --arg workers "$workers" --arg procs "$procs" '
+      sort_by(.argv) == (["FuzzOne", "FuzzTwo"] | map({
+        argv: ["test", $flag, "-timeout=0", ("-fuzz=" + .), "-fuzztime=1s", "."],
+        race: $race, workers: $workers, procs: $procs, duration: "1s", parallel: "2"
+      }))
+    ' "$@" >/dev/null; then
+      cat "$CPACE_TEST_CALLS"/call.* >&2 || true
+      fuzz_fail "expected one matching Go invocation per target"
+    fi
+  }
+
+  assert_report() {
+    results=$(grep -E '^=== (PASS|FAIL): |^All .* fuzz targets passed' "$out" | LC_ALL=C sort)
+    [ "$results" = "$1" ] || fuzz_fail "expected results [$1]"
+  }
+
+  run_fuzz defaults
+  [ "$status" -eq 0 ] || fuzz_fail "expected success"
+  assert_workers -race 1 "" ""
+  assert_report "=== PASS: FuzzOne ===
+=== PASS: FuzzTwo ===
+All 2 fuzz targets passed"
+
+  run_fuzz failure FUZZ_RACE=0 FUZZ_TEST_PARALLEL=2 GOMAXPROCS=2 CPACE_TEST_FAIL_TARGET=FuzzTwo
+  [ "$status" -ne 0 ] || fuzz_fail "expected failure"
+  assert_workers -parallel=2 0 2 2
+  assert_report "=== FAIL: FuzzTwo (.) ===
+=== PASS: FuzzOne ==="
+  grep -Fxq "simulated failure for FuzzTwo" "$out" || fuzz_fail "missing worker diagnostic"
+
+  run_fuzz invalid FUZZ_TEST_PARALLEL=08
+  [ "$status" -ne 0 ] || fuzz_fail "expected rejection"
+  set -- "$CPACE_TEST_CALLS"/call.*
+  [ ! -f "$1" ] || fuzz_fail "unexpected Go invocation"
+  grep -Fq "FUZZ_TEST_PARALLEL must be canonical decimal" "$out" || fuzz_fail "missing validator diagnostic"
+)
+
 echo "CI change classifier tests passed"
