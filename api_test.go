@@ -2,6 +2,7 @@ package cpace
 
 import (
 	"bytes"
+	"encoding/hex"
 	"errors"
 	"io"
 	"reflect"
@@ -55,6 +56,62 @@ func TestInternalRandomHelpersDefaultNilRandomness(t *testing.T) {
 	if !bytes.Equal(sI.TranscriptID(), sR.TranscriptID()) {
 		t.Fatal("transcript ids differ")
 	}
+}
+
+func TestExchangeCompatibility(t *testing.T) {
+	// Captured at 2c5dabd3c22b9ede2d56346102a629c69be49d86 with defaultExchangeInputs:
+	// password "password", context "context", session ID "sid", and role-local
+	// (SelfID, PeerID, data) of (initiator, responder, ADa) and (responder, initiator, ADb).
+	// The readers repeat 0x11 and 0x22 respectively before scalar sampling.
+	// Investigate drift before replacing these package-specific expectations.
+	const (
+		wantA = "c101010373696420386b237c2d2fc51a7d9b989564c8c01a0dd29c4bf51856aa826484b756a81a4a03414461"
+		wantB = "c1010220daf863f955e8b442999c54d3b8312cc70b8c17c3748ab179067df27a2cab564c0341446240" +
+			"879f39a5d7105b62f0d930cbc40ad21fc8a6af412d7aabd284a549d83dad7b9f7a465ec8fc9dbca5247bae2d2d73472fc82b01d427b106f5232b292e2be3864e"
+		wantC            = "c1010340131c5b2f65a613e5cfc5fd3a43898113f53588311266ca7acef83cd2738251c630d53dc44c409a3a375cdeb60645853c967f9e2a7432fc982616412e6a8596c0"
+		wantTranscriptID = "9b8dd33381fc66973955d26234e950b35cf88aeb9b989f89041c9883f0f4b98481a6b1b513524dcc30193b12b55d8e67699fb6fdec6ce11ae95cefa799ece027"
+		wantExport       = "91baf2bc0a792de86779839b08075908b3d6949f21265ec302d6bcc6032ce1341538a96d684719857b3848d7753c61b6f1e49d11b7ec395d304f9ff861e671b0"
+	)
+
+	assertHex := func(field string, got []byte, want string) {
+		t.Helper()
+		if hex.EncodeToString(got) != want {
+			t.Fatalf("%s got %x want %s", field, got, want)
+		}
+	}
+	closeSession := func(role string, s *Session) {
+		if err := s.Close(); err != nil {
+			t.Errorf("%s Close failed: %v", role, err)
+		}
+	}
+
+	initInput, respInput := defaultExchangeInputs()
+	x := newExchange(t, initInput, respInput)
+	assertHex("message A", x.msgA, wantA)
+	assertHex("message B", x.msgB, wantB)
+	msgC, initSession := x.finishInitiator()
+	defer closeSession("initiator", initSession)
+	assertHex("message C", msgC, wantC)
+	respSession := x.finishResponder(msgC)
+	defer closeSession("responder", respSession)
+
+	assertSession := func(role string, s *Session, peerID, peerAD string) {
+		t.Helper()
+		assertHex(role+" TranscriptID", s.TranscriptID(), wantTranscriptID)
+		export, err := s.Export([]byte("label"), []byte("ctx"), 64)
+		if err != nil {
+			t.Fatalf("%s Export failed: %v", role, err)
+		}
+		assertHex(role+" Export", export, wantExport)
+		if got := s.PeerID(); string(got) != peerID {
+			t.Fatalf("%s PeerID got %q want %q", role, got, peerID)
+		}
+		if got := s.PeerAssociatedData(); string(got) != peerAD {
+			t.Fatalf("%s PeerAssociatedData got %q want %q", role, got, peerAD)
+		}
+	}
+	assertSession("initiator", initSession, "responder", "ADb")
+	assertSession("responder", respSession, "initiator", "ADa")
 }
 
 func TestConfirmedExchangeAndExport(t *testing.T) {
@@ -1304,13 +1361,13 @@ func TestTranscriptLockingMismatches(t *testing.T) {
 		finishErr  error
 	}{
 		{
-			name:      "initiator identity",
-			editResp:  func(c *Input) { c.SelfID = []byte("other initiator") },
+			name:      "responder identity",
+			editResp:  func(c *Input) { c.SelfID = []byte("other responder") },
 			finishErr: ErrConfirmationFailed,
 		},
 		{
-			name:      "responder identity",
-			editResp:  func(c *Input) { c.PeerID = []byte("other responder") },
+			name:      "initiator identity",
+			editResp:  func(c *Input) { c.PeerID = []byte("other initiator") },
 			finishErr: ErrConfirmationFailed,
 		},
 		{
