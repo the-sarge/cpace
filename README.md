@@ -15,7 +15,7 @@ This checkout requires Go 1.27 or later. Run `go get` inside your Go module:
 go get github.com/the-sarge/cpace
 ```
 
-An unversioned `go get` can select a published `v0.x` prerelease tag (such as `v0.1.3`, which targets Go 1.26+ and predates unreleased `main` changes like the #308 key-confirmation reflection hardening in [CHANGELOG.md](CHANGELOG.md)). To try the Quickstart standalone, run `go mod init example.com/cpace-demo` in an empty directory, run `go get`, save the example as `main.go`, and run `go run .`.
+An unversioned `go get` can select a published `v0.x` prerelease tag (such as `v0.1.3`, which targets Go 1.26+ and predates unreleased `main` changes like the #308 key-confirmation reflection hardening in [CHANGELOG.md](CHANGELOG.md)). To try the Quickstart standalone, run `go mod init example.com/cpace-demo` in an empty directory, run `go get github.com/the-sarge/cpace`, save the example as `main.go`, and run `go run .`.
 
 ## Quickstart
 
