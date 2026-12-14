@@ -118,7 +118,7 @@ Initiator                                   Responder
 
 A `nil` error from `Respond` only means message A parsed and message B was generated — it does **not** authenticate the initiator. `Initiator.Finish` verifies message B and returns message C plus the initiator's authenticated `Session`; `Responder.Finish` verifies message C and returns the responder's authenticated `Session`. Treat message B as unauthenticated and do not accept the overall exchange until both `Finish` calls succeed.
 
-This module implements a package-specific `cpace-go` profile over `draft-irtf-cfrg-cpace-21`. It constructs `CI` internally from the draft version, suite, protocol roles, party identities, and caller context, and owns its own binary wire framing (current prefix byte `0xc1`). Treat message bytes as opaque and versioned by this package. Scalar randomness is always read from `crypto/rand.Reader` and is not caller-injectable.
+This module implements a package-specific `cpace-go` profile over `draft-irtf-cfrg-cpace-21`. It constructs `CI` internally from the draft version, suite, protocol roles, party identities, and caller context, and owns its own binary wire framing (current prefix byte `0xc1`). Treat message bytes as opaque and versioned by this package. `Start` and `Respond` draw scalar randomness from `crypto/rand.Reader` and expose no per-call randomness parameter.
 
 ## Integration notes
 
@@ -134,19 +134,19 @@ If an outer protocol negotiates PAKE versions, ciphersuites, or whether CPace ru
 
 ### State and session lifecycle
 
-`Initiator` and `Responder` are single-use. `Finish` consumes the state on both success and failure (including malformed messages or failed key confirmation), so any failure requires starting a fresh exchange. Always `defer initiator.Close()` / `defer responder.Close()` right after `Start` or `Respond` so local secrets are cleared if an exchange is abandoned; `Close` after `Finish` is a no-op, and value copies share the same terminal state.
+`Initiator` and `Responder` are single-use. `Finish` consumes the state on both success and failure (including malformed messages or failed key confirmation), so any failure requires starting a fresh exchange. Always `defer initiator.Close()` / `defer responder.Close()` right after `Start` or `Respond` so local secrets are cleared if an exchange is abandoned; `Close` after `Finish` is a no-op, and value copies share the same terminal state. Separately, close each returned `Session` when you are done with it — you can `defer session.Close()` immediately after a successful `Finish`.
 
 Once confirmed, a `Session` provides:
 
 - `Export(label, context, length)` — derives deterministic, domain-separated key material from the confirmed ISK via HKDF-SHA512. It is not a source of fresh randomness; use distinct labels and contexts for each key purpose.
-- `TranscriptID()` — returns the draft `CPaceSidOutput` for the confirmed CPace transcript (not a channel binding for outer protocol negotiation).
+- `TranscriptID()` — returns the draft `CPaceSidOutput` for the confirmed CPace transcript; by itself it is not a complete channel binding for outer protocol negotiation (see [docs/integration-guidance.md](docs/integration-guidance.md)).
 - `PeerAssociatedData()` — returns the peer's cleartext `LocalAssociatedData` bound into the confirmed exchange (compare against expected commitments yourself before accepting the session).
 - `PeerID()` — returns the caller-configured peer identity bound into `CI` (copied from `Input`, never parsed from wire bytes).
 - `Close()` — performs best-effort cleanup of session key material and causes future `Export` calls to fail with `ErrSessionClosed`. Non-secret metadata accessors stay readable after close.
 
 ### Input and wire limits
 
-All inputs and framed messages enforce package-owned size caps:
+The package enforces size caps on `Input` fields and framed messages:
 
 | Field | Cap | Notes |
 | --- | --- | --- |
@@ -169,12 +169,12 @@ Local validation runs through [Task](Taskfile.yml). Install the repository-pinne
 scripts/go-tool.sh install task
 ```
 
-Common targets (`cmark` is required by `task docs:check` and any target that runs it; `jq` is required by `task quick`, `task check`, and `task fuzz`; `task check:changed` inherits the prerequisites of whichever checks it selects):
+Common targets (`cmark` is required by `task docs:check` and any target that runs it; `jq` is required by `task quick`, `task check`, and `task fuzz`; `task check` also requires `goimports`, `ast-grep`, and `govulncheck`, overridable via `GOIMPORTS`, `AST_GREP`, and `GOVULNCHECK`; `task check:changed` inherits the prerequisites of whichever checks it selects):
 
 ```sh
 task quick              # fast local tests, formatting, docs, and helper checks
 task check              # full local gate (tests, race, golangci-lint, govulncheck, release/evidence checks)
-task check:changed      # run checks matching your current git diff
+task check:changed      # select checks for branch changes, staged and unstaged edits, and untracked files
 task docs:check         # Markdown and whitespace checks
 task bench              # benchmarks with allocation metrics
 FUZZTIME=30s PARALLEL=2 task fuzz
