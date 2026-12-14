@@ -47,9 +47,11 @@
 // [Session.PeerID] returns a copy of the peer identity supplied in [Input].
 //
 // [Initiator] and [Responder] are single-use. Finish consumes the state
-// even on failure. Defer [Initiator.Close] or [Responder.Close] after
-// successful construction to release secrets if the exchange is abandoned.
-// Both methods are nil-safe and idempotent. Copies share the same state.
+// even on failure. If your function keeps the state, defer [Initiator.Close]
+// or [Responder.Close] after successful construction. If you hand off
+// pending state, leave it open for the recipient to finish or close.
+// Close it yourself if the handoff fails. Both Close methods are nil-safe
+// and idempotent. Copies share the same state.
 //
 // You must call [Session.Close] when done with each session. Close performs
 // best-effort key cleanup and disables further exports across all copies of

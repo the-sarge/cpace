@@ -34,7 +34,9 @@ Do not use only global role labels such as `"client"` and `"server"` as identiti
 
 ## Single-Use State Lifecycle
 
-`Start` and `Respond` return single-use state that holds local persistent secret material until a terminal operation consumes it. Call `Initiator.Close` or `Responder.Close` if the exchange can be abandoned before `Finish`, and prefer `defer state.Close()` immediately after successful construction. `Close` after `Finish` returns nil, including after a `Finish` call that consumed the state and failed, so the deferred cleanup pattern is safe for success, failure, and cancellation paths.
+`Start` and `Respond` return single-use state that holds local secrets until `Finish` or `Close` consumes it. If your function keeps the state, defer `state.Close()` immediately after successful construction. Calling `Close` after `Finish` returns nil even if `Finish` failed.
+
+If you hand off pending state, leave it open so the recipient can call `Finish` or close it if the exchange is abandoned. Close it yourself if the handoff fails.
 
 Copies of constructed `Initiator` and `Responder` values share terminal state. A terminal operation on one copy spends the state for all copies: `Finish` after `Close` returns `ErrStateUsed`, while `Close` after `Finish` returns nil. Returned `Session` values own independent key material and still need their own `Close` when done.
 
