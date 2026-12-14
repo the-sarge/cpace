@@ -34,9 +34,21 @@ Do not use only global role labels such as `"client"` and `"server"` as identiti
 
 ## Single-Use State Lifecycle
 
-`Start` and `Respond` return single-use state that holds local persistent secret material until a terminal operation consumes it. Call `Initiator.Close` or `Responder.Close` if the exchange can be abandoned before `Finish`, and prefer `defer state.Close()` immediately after successful construction. `Close` after `Finish` returns nil, including after a `Finish` call that consumed the state and failed, so the deferred cleanup pattern is safe for success, failure, and cancellation paths.
+`Start` and `Respond` return single-use state that holds local secrets until `Finish` or `Close` consumes it. If your function keeps the state, defer `state.Close()` immediately after successful construction. Calling `Close` after `Finish` returns nil even if `Finish` failed.
+
+If you hand off pending state, leave it open so the recipient can call `Finish` or close it if the exchange is abandoned. Close it yourself if the handoff fails.
 
 Copies of constructed `Initiator` and `Responder` values share terminal state. A terminal operation on one copy spends the state for all copies: `Finish` after `Close` returns `ErrStateUsed`, while `Close` after `Finish` returns nil. Returned `Session` values own independent key material and still need their own `Close` when done.
+
+## Session Lifecycle
+
+The initiator and responder each receive a separate session. After a successful `Finish`, decide which function owns the session.
+
+- If the function uses the session locally, defer `session.Close()` immediately.
+- If the function returns a live session, leave it open on success. An unconditional deferred `Close` would run before the caller could use it. The caller takes responsibility for closing the session.
+- If the function encounters an error before handing off the session, close it before returning the error.
+
+Copies of a `Session` share key material and close state. Closing any copy disables `Export` on all copies while leaving non-secret metadata available. Cleanup is best effort. The package does not clear keys on garbage collection. See [ADR-0004](adr/0004-session-finalizer.md). When reviewing code, check that every successful `Finish` path closes the session or transfers ownership.
 
 ## Session Outputs
 
