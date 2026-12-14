@@ -1,9 +1,12 @@
-# cpace
+# CPace for Go
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/the-sarge/cpace.svg)](https://pkg.go.dev/github.com/the-sarge/cpace)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/the-sarge/cpace/badge)](https://scorecard.dev/viewer/?uri=github.com/the-sarge/cpace)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/12767/badge)](https://www.bestpractices.dev/projects/12767)
 
-A Go implementation of [CPace](https://www.ietf.org/archive/id/draft-irtf-cfrg-cpace-21.html) (`draft-irtf-cfrg-cpace-21`) for the `CPACE-RISTR255-SHA512` suite — a balanced password-authenticated key exchange (PAKE) that lets two parties sharing a password establish a session key without sending the password over the wire.
+CPace is a balanced password-authenticated key exchange (PAKE). Two parties who share a password can authenticate each other and establish a session key over an untrusted channel without sending the password.
+
+This Go implementation uses Ristretto255 and SHA-512 (`CPACE-RISTR255-SHA512`) and follows [draft-irtf-cfrg-cpace-21](https://www.ietf.org/archive/id/draft-irtf-cfrg-cpace-21.html). The [protocol tests](vectors_test.go) check the CPace core against the draft's [published test vectors](https://www.ietf.org/archive/id/draft-irtf-cfrg-cpace-21.html#appendix-B.3).
 
 > **Not production-ready.** This is an auditable `v0.x` draft implementation without an independent cryptographic review. It is currently held in `v0.x` prerelease on single-suite `CPACE-RISTR255-SHA512` under [ADR-0011](docs/adr/0011-post-256bit-ecc-roadmap.md); the public API and package profile are frozen, and `v1.0.0` / audit commissioning are paused.
 

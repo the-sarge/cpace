@@ -38,6 +38,12 @@ Do not use only global role labels such as `"client"` and `"server"` as identiti
 
 Copies of constructed `Initiator` and `Responder` values share terminal state. A terminal operation on one copy spends the state for all copies: `Finish` after `Close` returns `ErrStateUsed`, while `Close` after `Finish` returns nil. Returned `Session` values own independent key material and still need their own `Close` when done.
 
+## Session Lifecycle
+
+After each successful `Finish`, defer `session.Close()` in the function that owns the session. If you return the session to a caller, that caller takes responsibility for closing it. The initiator and responder each own a separate session.
+
+Copies of a `Session` share key material and close state. Closing any copy disables `Export` on all copies while leaving non-secret metadata available. Cleanup is best effort. The package does not clear keys on garbage collection. See [ADR-0004](adr/0004-session-finalizer.md). When reviewing code, check that every successful `Finish` path closes the session or transfers ownership.
+
 ## Session Outputs
 
 `Respond` success is not authentication. Treat message B as unauthenticated
