@@ -9,21 +9,24 @@ A Go implementation of [CPace](https://www.ietf.org/archive/id/draft-irtf-cfrg-c
 
 ## Install
 
-Requires Go 1.27 or later.
+This checkout requires Go 1.27 or later. Run `go get` inside your Go module:
 
 ```sh
 go get github.com/the-sarge/cpace
 ```
 
+An unversioned `go get` can select a published `v0.x` prerelease tag (such as `v0.1.3`, which targets Go 1.26+ and predates unreleased `main` changes like the #308 key-confirmation reflection hardening in [CHANGELOG.md](CHANGELOG.md)). To try the Quickstart standalone, run `go mod init example.com/cpace-demo` in an empty directory, run `go get`, save the example as `main.go`, and run `go run .`.
+
 ## Quickstart
 
-Both sides supply the same `Password`, `Context`, and fresh `SessionID`, while setting `SelfID` and `PeerID` from their own perspective:
+Both sides supply the same `Password`, `Context`, and fresh, non-secret `SessionID` (agreed on out of band between separate peers), while setting `SelfID` and `PeerID` from their own perspective:
 
 ```go
 package main
 
 import (
 	"bytes"
+	"crypto/rand"
 	"fmt"
 	"log"
 
@@ -31,9 +34,15 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
 	password := []byte("correct horse battery staple")
 	ctx := []byte("example-app/v1")
-	sessionID := []byte("session-2026-01-01-a9f3") // fresh per exchange, agreed by both sides
+	sessionID := []byte(rand.Text()) // fresh, non-secret ID per exchange; separate peers must agree on this value
 
 	// 1. Initiator starts the exchange and sends msgA to the responder.
 	initiator, msgA, err := cpace.Start(cpace.Input{
@@ -45,12 +54,12 @@ func main() {
 		LocalAssociatedData: []byte("initiator-hello"),
 	})
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer initiator.Close()
 
 	// 2. Responder consumes msgA and sends msgB.
-	// Respond succeeding does NOT authenticate the initiator yet.
+	// A nil error from Respond does NOT authenticate the initiator yet.
 	responder, msgB, err := cpace.Respond(cpace.Input{
 		Password:            password,
 		SelfID:              []byte("bob@example.com"),
@@ -60,33 +69,34 @@ func main() {
 		LocalAssociatedData: []byte("responder-hello"),
 	}, msgA)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer responder.Close()
 
-	// 3. Initiator verifies msgB, receives an authenticated session, and sends msgC.
+	// 3. Initiator verifies msgB, receives its authenticated session, and sends msgC.
 	msgC, initSession, err := initiator.Finish(msgB)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer initSession.Close()
 
-	// 4. Responder verifies msgC and receives the matching authenticated session.
+	// 4. Responder verifies msgC and receives its authenticated session.
 	respSession, err := responder.Finish(msgC)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer respSession.Close()
 
 	initKey, err := initSession.Export([]byte("application key"), nil, 32)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	respKey, err := respSession.Export([]byte("application key"), nil, 32)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	fmt.Println("keys match:", bytes.Equal(initKey, respKey))
+	return nil
 }
 ```
 
@@ -95,17 +105,18 @@ func main() {
 The API only exposes a three-message initiator-responder flow with mandatory explicit key confirmation:
 
 ```text
-Initiator                                  Responder
-    │                                          │
-    │  Start(initInput) ────── msgA ─────────▶ │
-    │                                          │  Respond(respInput, msgA)
-    │  ◀────────────────────── msgB ────────── │  (unauthenticated!)
-    │  initiator.Finish(msgB)                  │
-    │  ─────────────────────── msgC ─────────▶ │  responder.Finish(msgC)
-    │  (authenticated Session)                 │  (authenticated Session)
+Initiator                                   Responder
+    │                                           │
+    │  Start(initInput) ─────── msgA ─────────▶ │
+    │                                           │  Respond(respInput, msgA)
+    │  ◀─────────────────────── msgB ────────── │  (unauthenticated!)
+    │  initiator.Finish(msgB)                   │
+    │  (verifies B → initSession + msgC)        │
+    │  ──────────────────────── msgC ─────────▶ │  responder.Finish(msgC)
+    │                                           │  (verifies C → respSession)
 ```
 
-`Respond` returning `nil` only means message A parsed and message B was generated — it does **not** authenticate the peer. Treat message B as unauthenticated until `Initiator.Finish` and `Responder.Finish` succeed.
+A `nil` error from `Respond` only means message A parsed and message B was generated — it does **not** authenticate the initiator. `Initiator.Finish` verifies message B and returns message C plus the initiator's authenticated `Session`; `Responder.Finish` verifies message C and returns the responder's authenticated `Session`. Treat message B as unauthenticated and do not accept the overall exchange until both `Finish` calls succeed.
 
 This module implements a package-specific `cpace-go` profile over `draft-irtf-cfrg-cpace-21`. It constructs `CI` internally from the draft version, suite, protocol roles, party identities, and caller context, and owns its own binary wire framing (current prefix byte `0xc1`). Treat message bytes as opaque and versioned by this package. Scalar randomness is always read from `crypto/rand.Reader` and is not caller-injectable.
 
@@ -115,7 +126,7 @@ This module implements a package-specific `cpace-go` profile over `draft-irtf-cf
 
 Callers pass a role-local `Input`. `Start` treats `SelfID` as the initiator and `PeerID` as the responder; `Respond` treats `SelfID` as the responder and `PeerID` as the initiator. Bind stable, application-meaningful party identities into `SelfID` and `PeerID` — don't just hardcode `"client"` and `"server"` across all users or deployments.
 
-`Password`, `Context`, and `SessionID` must match identically on both sides. `LocalAssociatedData` is per-side and may differ; each side's value is bound into the confirmed transcript and exposed to the peer via `Session.PeerAssociatedData`.
+`Password`, `Context`, and `SessionID` must match identically on both sides. `LocalAssociatedData` is per-side, transmitted in cleartext inside messages A and B, and may intentionally differ. Key confirmation proves both sides saw the exact bytes sent, not that those bytes match what an application expected: if you bind an outer commitment into `LocalAssociatedData`, compare `Session.PeerAssociatedData()` against the expected value and reject any mismatch before accepting the session.
 
 Provide a fresh, non-secret `SessionID` agreed on by both parties for every exchange. Empty session IDs are rejected by default (wrapping both `ErrInvalidInput` and `ErrEmptySessionID`) because they weaken replay and transcript separation. `AllowEmptySessionID` exists only for draft-21 compatibility tests or profiles that deliberately accept that weaker behavior.
 
@@ -129,7 +140,7 @@ Once confirmed, a `Session` provides:
 
 - `Export(label, context, length)` — derives deterministic, domain-separated key material from the confirmed ISK via HKDF-SHA512. It is not a source of fresh randomness; use distinct labels and contexts for each key purpose.
 - `TranscriptID()` — returns the draft `CPaceSidOutput` for the confirmed CPace transcript (not a channel binding for outer protocol negotiation).
-- `PeerAssociatedData()` — returns the peer's `LocalAssociatedData` bound into the confirmed exchange.
+- `PeerAssociatedData()` — returns the peer's cleartext `LocalAssociatedData` bound into the confirmed exchange (compare against expected commitments yourself before accepting the session).
 - `PeerID()` — returns the caller-configured peer identity bound into `CI` (copied from `Input`, never parsed from wire bytes).
 - `Close()` — performs best-effort cleanup of session key material and causes future `Export` calls to fail with `ErrSessionClosed`. Non-secret metadata accessors stay readable after close.
 
@@ -141,14 +152,14 @@ All inputs and framed messages enforce package-owned size caps:
 | --- | --- | --- |
 | `Password`, `SelfID`, `PeerID` | 4 KiB | Required, non-empty |
 | `Context`, `SessionID` | 1 KiB | `SessionID` required unless `AllowEmptySessionID` is set |
-| `LocalAssociatedData` | 64 KiB | Carry protocol context or a digest/commitment, not large payloads |
+| `LocalAssociatedData` | 64 KiB | Sent in cleartext; carry protocol context or a digest/commitment (verify `PeerAssociatedData()`), not large payloads |
 | Aggregate decoder backstop | 128 KiB | Rejects oversized malformed frames before field parsing |
 
 ## Cryptographic boundary and roadmap hold
 
 `CPACE-RISTR255-SHA512` is a classical 256-bit elliptic-curve PAKE built on Ristretto255 — the prime-order group over Edwards25519 of order `L = 2^252 + 27742317777372353535851937790883648493` (roughly `2^252` elements). It is **not** post-quantum and does not meet CNSA 1.0/2.0 requirements. Read [docs/threat-model.md](docs/threat-model.md), [docs/security-assessment.md](docs/security-assessment.md), and [docs/integration-guidance.md](docs/integration-guidance.md) for the group assumptions, ECDLP failure modes, and outer hybrid-transport requirements.
 
-Under accepted [ADR-0011](docs/adr/0011-post-256bit-ecc-roadmap.md), this module stays in `v0.x` prerelease on single-suite `CPACE-RISTR255-SHA512` while `v1.0.0`, proactive external-review outreach (#29–#31), and independent audit commissioning (#32) are paused. Both the ADR-0011 hold and the release bar in [docs/security-assessment.md](docs/security-assessment.md) must be satisfied before any production-readiness claim. Routine non-production `v0.x` maintenance prereleases remain permitted using [docs/release-checklist.md](docs/release-checklist.md) and exact-candidate evidence rules.
+Under accepted [ADR-0011](docs/adr/0011-post-256bit-ecc-roadmap.md), this module stays in `v0.x` prerelease on single-suite `CPACE-RISTR255-SHA512` while `v1.0.0`, proactive external-review outreach (#29–#31), and independent audit commissioning (#32) are paused until a superseding accepted ADR lifts the hold under ADR-0011's re-entry rules. Before any production-readiness claim, both that accepted follow-up ADR and the separate release bar in [docs/security-assessment.md](docs/security-assessment.md) must be satisfied. Routine non-production `v0.x` maintenance prereleases remain permitted using [docs/release-checklist.md](docs/release-checklist.md) and exact-candidate evidence rules.
 
 ## Development
 
@@ -158,7 +169,7 @@ Local validation runs through [Task](Taskfile.yml). Install the repository-pinne
 scripts/go-tool.sh install task
 ```
 
-Common targets (full validation also requires `jq` for fuzz-registry checks):
+Common targets (`cmark` is required by `task docs:check` and any target that runs it; `jq` is required by `task quick`, `task check`, and `task fuzz`; `task check:changed` inherits the prerequisites of whichever checks it selects):
 
 ```sh
 task quick              # fast local tests, formatting, docs, and helper checks
