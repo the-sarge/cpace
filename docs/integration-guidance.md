@@ -40,7 +40,11 @@ Copies of constructed `Initiator` and `Responder` values share terminal state. A
 
 ## Session Lifecycle
 
-After each successful `Finish`, defer `session.Close()` in the function that owns the session. If you return the session to a caller, that caller takes responsibility for closing it. The initiator and responder each own a separate session.
+The initiator and responder each receive a separate session. After a successful `Finish`, decide which function owns the session.
+
+- If the function uses the session locally, defer `session.Close()` immediately.
+- If the function returns a live session, leave it open on success. An unconditional deferred `Close` would run before the caller could use it. The caller takes responsibility for closing the session.
+- If the function encounters an error before handing off the session, close it before returning the error.
 
 Copies of a `Session` share key material and close state. Closing any copy disables `Export` on all copies while leaving non-secret metadata available. Cleanup is best effort. The package does not clear keys on garbage collection. See [ADR-0004](adr/0004-session-finalizer.md). When reviewing code, check that every successful `Finish` path closes the session or transfers ownership.
 

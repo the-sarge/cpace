@@ -15,7 +15,7 @@ external review questions, and release-readiness tracking.
 
 ## Contribution Scope
 
-Current work focuses on `v0.x` maintenance under the [ADR-0011 roadmap hold](docs/adr/0011-post-256bit-ecc-roadmap.md). The public API and package profile remain frozen unless a review finding forces a change or an accepted ADR authorizes one. Before proposing API, wire-format, protocol, dependency, or fuzz-harness changes, explain which release-readiness gap or review finding the change addresses.
+Current work focuses on `v0.x` maintenance under the [ADR-0011 roadmap hold](docs/adr/0011-post-256bit-ecc-roadmap.md). The public API and package profile remain frozen. Unless an accepted ADR explicitly authorizes the specific change, a review finding must establish the need for it and the maintainer must explicitly decide to reopen the policy first. Before proposing API, wire-format, protocol, dependency, or fuzz-harness changes, explain which release-readiness gap or review finding the change addresses.
 
 Useful contributions include:
 

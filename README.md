@@ -137,7 +137,9 @@ If an outer protocol negotiates PAKE versions, ciphersuites, or whether CPace ru
 
 ### State and session lifecycle
 
-`Initiator` and `Responder` are single-use. `Finish` consumes the state on both success and failure (including malformed messages or failed key confirmation), so any failure requires starting a fresh exchange. Always `defer initiator.Close()` / `defer responder.Close()` right after `Start` or `Respond` so local secrets are cleared if an exchange is abandoned; `Close` after `Finish` is a no-op, and value copies share the same terminal state. Separately, close each returned `Session` when you are done with it — you can `defer session.Close()` immediately after a successful `Finish`.
+`Initiator` and `Responder` are single-use. `Finish` consumes the state on both success and failure (including malformed messages or failed key confirmation), so any failure requires starting a fresh exchange. If your function owns the exchange, defer `initiator.Close()` or `responder.Close()` after a successful `Start` or `Respond` to release secrets if the exchange is abandoned. `Close` after `Finish` is a no-op, and value copies share the same terminal state.
+
+Close each `Session` separately. If you use the session locally, defer `session.Close()` after a successful `Finish`. If you return it to a caller, [transfer ownership](docs/integration-guidance.md#session-lifecycle) with the session still open and close it on any error before transfer.
 
 Once confirmed, a `Session` provides:
 
