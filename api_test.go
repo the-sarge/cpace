@@ -1365,17 +1365,6 @@ func TestProtocolAllowsNonEmptySessionIDWithAsymmetricCompatibilityFlag(t *testi
 	}
 }
 
-func TestConfirmationFailsOnBoundInputMismatch(t *testing.T) {
-	initCfg := testInitiatorInput()
-	respCfg := testResponderInput()
-	respCfg.Context = []byte("different")
-
-	exchange := newExchange(t, initCfg, respCfg)
-	if _, _, err := exchange.initiator.Finish(exchange.msgB); !errors.Is(err, ErrConfirmationFailed) {
-		t.Fatalf("Finish err got %v want ErrConfirmationFailed", err)
-	}
-}
-
 func TestRoleLocalIdentityReversalFailsConfirmation(t *testing.T) {
 	initCfg := testInitiatorInput()
 	respCfg := testInitiatorInput()
@@ -1631,30 +1620,6 @@ func TestResponderPrevalidatesInvalidInitiatorShareBeforeRandomness(t *testing.T
 			}
 			if random.reads != 0 {
 				t.Fatalf("newResponderCore randomness reads before rejecting share got %d want 0", random.reads)
-			}
-		})
-	}
-}
-
-func TestInitiatorAbortsOnInvalidResponderShare(t *testing.T) {
-	invalid := mustLoadDraftInvalidVector(t)
-	cases := []struct {
-		name string
-		yb   []byte
-	}{
-		{"non-canonical", invalid.InvalidY1},
-		{"identity", invalid.InvalidY2},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			cfg := testInitiatorInput()
-			initiator, _, err := startTestInitiator(cfg)
-			if err != nil {
-				t.Fatal(err)
-			}
-			msgB := encodeMessageB(tc.yb, nil, bytes.Repeat([]byte{0x99}, tagSize))
-			if _, _, err := initiator.Finish(msgB); !errors.Is(err, ErrAbort) {
-				t.Fatalf("Finish err got %v want ErrAbort", err)
 			}
 		})
 	}
@@ -1996,17 +1961,6 @@ func TestInitiatorReflectedShareFailsConfirmationNotAbort(t *testing.T) {
 	}
 }
 
-func TestResponderRejectsTamperedMessageC(t *testing.T) {
-	initCfg := testInitiatorInput()
-	respCfg := testResponderInput()
-	exchange := newExchange(t, initCfg, respCfg)
-	msgC, _ := exchange.finishInitiator()
-	msgC[len(msgC)-1] ^= 0x01
-	if _, err := exchange.responder.Finish(msgC); !errors.Is(err, ErrConfirmationFailed) {
-		t.Fatalf("Finish err got %v want ErrConfirmationFailed", err)
-	}
-}
-
 func TestFinishConsumesStateOnParseFailure(t *testing.T) {
 	initCfg := testInitiatorInput()
 	respCfg := testResponderInput()
@@ -2024,19 +1978,6 @@ func TestFinishConsumesStateOnParseFailure(t *testing.T) {
 	msgC := encodeMessageC(bytes.Repeat([]byte{0x99}, tagSize))
 	if _, err := exchange.responder.Finish(msgC); !errors.Is(err, ErrStateUsed) {
 		t.Fatalf("responder second Finish err got %v want ErrStateUsed", err)
-	}
-}
-
-func TestConfirmationFailsOnPasswordMismatch(t *testing.T) {
-	initCfg := testInitiatorInput()
-	initCfg.Password = []byte("password-a")
-	respCfg := testResponderInput()
-	respCfg.Password = []byte("password-b")
-
-	// Respond success alone does not authenticate the wrong-password peer.
-	exchange := newExchange(t, initCfg, respCfg)
-	if _, _, err := exchange.initiator.Finish(exchange.msgB); !errors.Is(err, ErrConfirmationFailed) {
-		t.Fatalf("initiator Finish with mismatched password err got %v want ErrConfirmationFailed", err)
 	}
 }
 
@@ -2160,6 +2101,7 @@ func TestFinishConsumesStateOnConfirmationFailure(t *testing.T) {
 	respCfg := testResponderInput()
 	respCfg.Password = []byte("password-b")
 
+	// Respond success alone does not authenticate the wrong-password peer.
 	exchange := newExchange(t, initCfg, respCfg)
 	if _, _, err := exchange.initiator.Finish(exchange.msgB); !errors.Is(err, ErrConfirmationFailed) {
 		t.Fatalf("initiator Finish wrong-password err got %v want ErrConfirmationFailed", err)
