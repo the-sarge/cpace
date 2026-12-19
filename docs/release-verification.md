@@ -14,11 +14,11 @@ Git verifies SSH signatures against an allowed signers file. CI uses the checked
 
 The project publishes its release-signing keys in DNS, separately from GitHub, as DNSSEC-signed TXT records at `_cpace-signers.the-sarge.com`. Each record holds one public key.
 
-Before you run anything, confirm from a source outside the checkout you are verifying that `the-sarge.com` is the maintainer's domain, because a modified checkout could name a different one here. You are also relying on Google Public DNS to validate the answer, and on the security of the domain's registration and its DNS hosting, currently Cloudflare. The [setup commands](#set-up-the-verifier) require every key to appear on the maintainer's GitHub account too, so control of DNS alone cannot add a key that is not already on that account, and control of GitHub alone cannot change the list in DNS.
+Do not follow these instructions from the checkout you are verifying, because a modified copy could change the commands or name a different domain. Read the [current guide on GitHub](https://github.com/the-sarge/cpace/blob/main/docs/release-verification.md), review the commands before you run them, and confirm from a source outside the repository that `the-sarge.com` is the maintainer's domain. You are also relying on Google Public DNS to validate the answer, and on the security of the domain's registration and its DNS hosting, currently Cloudflare. The [setup commands](#set-up-the-verifier) require every key to appear on the maintainer's GitHub account too, so control of DNS alone cannot add a key that is not already on that account, and control of GitHub alone cannot change the list in DNS.
 
 If you paste commands from this guide into an interactive `zsh`, the macOS default, first run `setopt interactive_comments`. Without it, `zsh` treats the comments in later blocks as commands and they fail.
 
-These commands need `curl` and `jq`. They ask Google Public DNS for the records over HTTPS and write the signer file only if Google reports that the answer passed DNSSEC validation and every record has the expected form:
+These commands need `curl` and `jq`. They ask Google Public DNS for the records over HTTPS and write the signer file only if Google reports that the answer passed DNSSEC validation, the reply is complete, and every record has the expected form. They ignore your `curl` configuration file, so that a setting there cannot turn off certificate checks:
 
 ```sh
 (
@@ -30,14 +30,20 @@ These commands need `curl` and `jq`. They ask Google Public DNS for the records 
   tmpdir="$(mktemp -d)"
   trap 'rm -rf "$tmpdir"' EXIT
 
-  curl -fsS 'https://dns.google/resolve?name=_cpace-signers.the-sarge.com&type=TXT' -o "$tmpdir/reply"
-  jq -er '
-    if .Status != 0 or .AD != true then error("reply is missing or not DNSSEC-validated")
-    else [.Answer[]? | select(.type == 16) | .data | ltrimstr("\"") | rtrimstr("\"")]
-    | if length > 0 and all(.[]; test("\\Av=cpace1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[A-P][A-Za-z0-9+/]{42}\\z"))
-      then .[] | "the-sarge@the-sarge.com " + ltrimstr("v=cpace1 ")
-      else error("missing or unexpected signer record") end
-    end' "$tmpdir/reply" > "$tmpdir/signers"
+  curl -q -fsS 'https://dns.google/resolve?name=_cpace-signers.the-sarge.com&type=TXT' -o "$tmpdir/reply"
+  jq -ers '
+    def key:
+      select(.type == 16 and .name == "_cpace-signers.the-sarge.com.") | .data | strings
+      | capture("\\A(?<q>\"?)v=cpace1 (?<key>ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[A-P][A-Za-z0-9+/]{42})\\k<q>\\z")
+      | .key;
+    if length != 1 then error("expected one JSON reply") else .[0] end
+    | if .Status != 0 or .AD != true or .TC != false
+      then error("reply is missing, incomplete or not DNSSEC-validated") else .Answer end
+    | if type != "array" or length == 0 then error("no signer records") else . end
+    | [.[] | key] as $keys
+    | if ($keys | length) != length then error("unexpected signer record") else $keys[] end
+    | "the-sarge@the-sarge.com " + .
+  ' "$tmpdir/reply" > "$tmpdir/signers"
   ssh-keygen -lf "$tmpdir/signers"
   mv "$tmpdir/signers" "$signers"
 )
