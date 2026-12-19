@@ -21,9 +21,7 @@ Pinned Go CLI modules used by tracked workflows and the Taskfile Staticcheck and
 ## Analyzer Ownership
 
 `gosec` and `staticcheck` run inside `golangci-lint` for the root module rather
-than as standalone lanes. `golangci-lint` bundles its own
-analyzer versions, which can differ from the standalone `gosec` and Staticcheck
-pins in `scripts/go-tool-versions.sh`. The canonical `.golangci.yml`
+than as standalone lanes. `golangci-lint` bundles its own analyzer versions, which can differ from the standalone `gosec` and Staticcheck pins in `scripts/go-tool-versions.sh`. The canonical `.golangci.yml`
 enables `gosec` with `run.tests: true` and `staticcheck` with
 `all,-QF1011,-ST1000`; the only intentional relaxation against the retired
 standalone scans is that `G301`, `G302`, and `G306` are dropped in `_test.go`

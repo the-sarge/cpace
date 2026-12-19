@@ -44,7 +44,4 @@ If the project adds package publishing, automated release signing, or another
 self-hosted CI lane, document the sensitive resource owner and review evidence
 before granting access.
 
-The project already uses self-hosted runners for the manually dispatched
-Autoscaled Fuzz workflow. See
-[Self-Hosted Runners](ci-policy.md#self-hosted-runners) for its trust boundary.
-The runner owner and access-review evidence are not yet recorded here.
+The project already uses self-hosted runners for the manually dispatched Autoscaled Fuzz workflow. See [Self-Hosted Runners](ci-policy.md#self-hosted-runners) for its trust boundary. The runner owner and access-review evidence are not yet recorded here.

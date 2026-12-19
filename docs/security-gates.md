@@ -15,8 +15,7 @@ Pull-request gates:
   merge;
 - `SAST Gate` runs SAST tooling on pull requests and must pass before merge.
 
-The 2026-08-01 capture in `docs/evidence/1f19e27-20260801-github/` records both
-gates as required status checks in `main` branch protection.
+The 2026-08-01 capture in `docs/evidence/1f19e27-20260801-github/` records both gates as required status checks in `main` branch protection.
 
 Additional automated signal:
 
