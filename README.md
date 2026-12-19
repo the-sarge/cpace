@@ -180,7 +180,7 @@ Common targets (`cmark` is required by `task docs:check` and any target that run
 task quick              # fast local tests, formatting, docs, and helper checks
 task check              # full local gate (tests, race, golangci-lint, govulncheck, release/evidence checks)
 task check:changed      # select checks for branch changes, staged and unstaged edits, and untracked files
-task docs:check         # Markdown and whitespace checks
+task docs:check         # whitespace check and Markdown parse (no link or syntax checks)
 task bench              # benchmarks with allocation metrics
 FUZZTIME=30s PARALLEL=2 task fuzz
 FUZZ_RACE=0 GOMAXPROCS=4 FUZZ_TEST_PARALLEL=2 FUZZTIME=8m PARALLEL=2 task fuzz

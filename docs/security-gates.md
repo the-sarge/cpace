@@ -12,9 +12,11 @@ Pull-request gates:
   docs-only changes;
 - DCO validation checks every PR commit for a `Signed-off-by` trailer;
 - `Dependency Gate` runs SCA tooling on pull requests and must pass before
-  merge once the status check is enabled in branch protection;
-- `SAST Gate` runs SAST tooling on pull requests and must pass before merge
-  once the status check is enabled in branch protection.
+  merge;
+- `SAST Gate` runs SAST tooling on pull requests and must pass before merge.
+
+The 2026-08-01 capture in `docs/evidence/1f19e27-20260801-github/` records both
+gates as required status checks in `main` branch protection.
 
 Additional automated signal:
 
@@ -95,7 +97,7 @@ Before any release tag, apply the release checklist and confirm that:
 - `govulncheck` and `gosec` pass in Release Validation;
 - signed-tag verification, SBOM generation/validation, SBOM attestation bundle preparation, and release publishing gates pass in Release Validation;
 - Code Scanning has no unexpected open CodeQL or gosec alerts;
-- advisory security scans have no unresolved violations under this policy;
+- CodeQL and Vulnerability Scan have no unresolved violations under this policy;
 - dependency-review evidence is current for the release candidate;
 - any non-affecting vulnerability is accounted for in `docs/vex.md`.
 

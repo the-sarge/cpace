@@ -1,5 +1,7 @@
 # CPace core — deepening plan
 
+> **Historical.** PR #82 implemented this plan and merged on 2026-06-12. The text and code sketches below describe the code before that work, including files and gates that no longer apply. For the current design, see [ADR-0001](adr/0001-extract-cpace-core.md) and [`core.go`](../core.go).
+
 Implementation plan for the refactor recorded in
 [ADR-0001](adr/0001-extract-cpace-core.md): extract a deep, unexported **CPace
 core** so the cryptographic composition and persistent-secret lifetime have one

@@ -8,7 +8,7 @@ hosted runners.
 
 Local validation uses `Taskfile.yml` as the command facade:
 
-- `task docs:check` validates tracked Markdown and whitespace.
+- `task docs:check` runs `git diff --check` on unstaged edits and parses tracked Markdown with `cmark`. It does not check links or Markdown syntax, and `cmark` replaces invalid UTF-8 instead of failing.
 - `task quick` runs Go formatting checks, docs validation, CI change-classifier, Go-tool catalogue, and fuzz-input validator smoke tests, and `go test ./...`; it requires `jq` for fuzz-registry validation.
 - `task check:changed` collects branch, staged, unstaged, and untracked changes and runs docs validation or `quick`, plus the existing evidence lanes when relevant. The central classifier adds `release:policy` and `release:lint` for changes to `tools/releasepolicy/**`, its wrapper, the classifier scripts, `Taskfile.yml`, the release or SAST workflow, allowed signers, Syft configuration, required release helpers, or the Go-tool catalogue. Unrelated changes keep the lightweight lane. Keep that trigger set aligned with the release checker inputs when maintaining the checker.
 - `task check` runs docs validation, release-helper, CI change-classifier, Go-tool catalogue, and fuzz-input validator smoke tests, release policy validation, nested release-policy and evidence-checker linting, evidence baseline validation, tests, race tests, the lint-config drift check, formatting/import checks, the curated `golangci-lint` analyzer set, ast-grep rules, and `govulncheck`; it requires `jq` for fuzz-registry and CycloneDX SBOM JSON validation.
@@ -21,9 +21,9 @@ Pinned Go CLI modules used by tracked workflows and the Taskfile Staticcheck and
 ## Analyzer Ownership
 
 `gosec` and `staticcheck` run inside `golangci-lint` for the root module rather
-than as standalone lanes. The pinned `golangci-lint v2.14.0` vendors
-`gosec v2.29.0` and `honnef.co/go/tools v0.8.1`, so the consolidated lane is at
-least as current as the retired standalone pins. The canonical `.golangci.yml`
+than as standalone lanes. `golangci-lint` bundles its own
+analyzer versions, which can differ from the standalone `gosec` and Staticcheck
+pins in `scripts/go-tool-versions.sh`. The canonical `.golangci.yml`
 enables `gosec` with `run.tests: true` and `staticcheck` with
 `all,-QF1011,-ST1000`; the only intentional relaxation against the retired
 standalone scans is that `G301`, `G302`, and `G306` are dropped in `_test.go`
@@ -52,7 +52,7 @@ tracked as separate release-policy work.
 
 Repository CI runs on these events:
 
-- Pull requests to `main`: required `Check` runs for every PR. Every run sets up Go, runs the release policy checker and its module tests, and runs `go vet` and Staticcheck for `tools/releasepolicy`. Code changes also run `go test ./...` and the evidence baseline validator. Docs-only PRs run whitespace and Markdown validation without root-module tests unless they touch `docs/evidence-baseline.md`, `docs/evidence-baseline-summary-docs.txt`, `docs/evidence/**`, or any summary doc listed in `docs/evidence-baseline-summary-docs.txt`, in which case the job also runs the evidence baseline validator. The DCO workflow checks every PR commit for a `Signed-off-by` trailer.
+- Pull requests to `main`: required `Check` runs for every PR; see [PR Gates](#pr-gates) for what it covers. The DCO workflow checks every PR commit for a `Signed-off-by` trailer.
   `Dependency Gate` runs blocking SCA tooling, and `SAST Gate` runs blocking
   `golangci-lint`, which carries `gosec` and `staticcheck`.
 - Pull requests that touch Go code or Go module files: CodeQL runs as background
@@ -77,7 +77,10 @@ docs.
 
 The intended required PR gates are:
 
-- `Check` in `.github/workflows/ci.yml`. It runs on GitHub-hosted Ubuntu runners with read-only repository permissions. Every run sets up Go, runs the release policy checker and its module tests, and runs `go vet` and Staticcheck for `tools/releasepolicy`. Code changes also run `go test ./...` and the evidence baseline validator. Docs-only PRs run whitespace and Markdown validation without root-module tests unless they touch `docs/evidence-baseline.md`, `docs/evidence-baseline-summary-docs.txt`, `docs/evidence/**`, or any summary doc listed in `docs/evidence-baseline-summary-docs.txt`, in which case the job also runs the evidence baseline validator.
+- `Check` in `.github/workflows/ci.yml`. It runs on GitHub-hosted Ubuntu runners with read-only repository permissions.
+  - Every run sets up Go, tests the Go-tool catalogue and routing, runs the release policy checker and its module tests, and runs `go vet` and Staticcheck for `tools/releasepolicy`.
+  - Code changes also run `go test ./...`, the release-helper, CI change-classifier, and fuzz-input validator smoke tests, `go vet` and Staticcheck for `tools/evidencebaseline`, and the evidence baseline validator.
+  - Docs-only PRs check the PR diff for whitespace errors and changed Markdown files for valid UTF-8, without root-module tests. They also run the evidence baseline validator if they touch `docs/evidence-baseline.md`, `docs/evidence-baseline-summary-docs.txt`, `docs/evidence/**`, or any summary doc listed in `docs/evidence-baseline-summary-docs.txt`.
 - `DCO` in `.github/workflows/dco.yml`. It checks every PR commit for a
   `Signed-off-by` trailer.
 - `Dependency Gate` in `.github/workflows/dependency-gate.yml`. It runs GitHub
@@ -120,7 +123,7 @@ The autoscaled fuzz lane is a longer, operator-triggered background run. Manual 
 ## Long Fuzzing And Release Evidence
 
 Release-oriented changes should still run the full local gate, dependency
-review, SCA/SAST gates, advisory security scans, and maintainer-controlled long
+review, SCA/SAST gates, CodeQL, Vulnerability Scan, and maintainer-controlled long
 fuzzing before a release tag. Record exact evidence in the project evidence
 docs: commit SHA, command or workflow, fuzz duration, target count, and
 residual risk. Raw or immutable artifacts are required for exact release

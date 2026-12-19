@@ -50,6 +50,8 @@ git commit --amend --no-edit -s
 For a multi-commit PR, every commit needs its own signoff. GitHub web-based
 commits are configured to add signoffs automatically.
 
+Before running local validation, install Task and the other tools listed in the [README development section](README.md#development). `task check` needs more tools than `task quick`.
+
 Run the appropriate local validation before opening a PR:
 
 ```sh
