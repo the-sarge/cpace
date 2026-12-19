@@ -574,18 +574,14 @@ else
   echo "syft not found; skipping optional real Syft SBOM validation"
 fi
 
-bad_sbom="$tmpdir/bad.cdx.json"
-cat >"$bad_sbom" <<'EOF'
-{
-  "bomFormat": "CycloneDX",
-  "specVersion": "1.4",
-  "components": []
-}
-EOF
+# Differ from the valid SBOM only in spec version, so no other check can reject it.
+bad_sbom="$tmpdir/cpace-v1.2.5.cdx.json"
+sed 's/"specVersion": "1\.5"/"specVersion": "1.4"/' "$sbom" >"$bad_sbom"
 
 if "$repo_root/scripts/validate-cyclonedx-sbom.sh" "$bad_sbom" >"$tmpdir/bad.out" 2>"$tmpdir/bad.err"; then
   echo "invalid SBOM unexpectedly succeeded" >&2
   exit 1
 fi
+grep -q 'SBOM must be CycloneDX JSON 1.5' "$tmpdir/bad.err"
 
 echo "release helper smoke tests passed"

@@ -550,6 +550,23 @@ func TestMutableInputsAreCopied(t *testing.T) {
 	}
 }
 
+func TestRespondRandomnessFailure(t *testing.T) {
+	_, msgA, err := startTestInitiator(testInitiatorInput())
+	if err != nil {
+		t.Fatalf("Start err got %v want nil", err)
+	}
+	responder, msgB, err := respondWithRandom(testResponderInput(), msgA, failingReader{err: io.ErrUnexpectedEOF})
+	if !errors.Is(err, ErrRandomness) || !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("Respond err got %v want ErrRandomness wrapping io.ErrUnexpectedEOF", err)
+	}
+	if responder != nil {
+		t.Fatal("Respond responder got non-nil want nil")
+	}
+	if msgB != nil {
+		t.Fatalf("Respond message B got %x want nil", msgB)
+	}
+}
+
 func TestInputErrorPathsDoNotMutateCallerSlices(t *testing.T) {
 	cases := []struct {
 		name  string

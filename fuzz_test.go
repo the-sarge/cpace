@@ -77,7 +77,13 @@ func FuzzDecodeMessageA(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, in []byte) {
-		_, _ = decodeMessageA(in)
+		msg, err := decodeMessageA(in)
+		if err != nil {
+			return
+		}
+		if got := encodeMessageA(msg.sid, msg.ya, msg.ada); !bytes.Equal(got, in) {
+			t.Fatalf("re-encoded message A got %x want %x", got, in)
+		}
 	})
 }
 
@@ -90,7 +96,13 @@ func FuzzDecodeMessageB(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, in []byte) {
-		_, _ = decodeMessageB(in)
+		msg, err := decodeMessageB(in)
+		if err != nil {
+			return
+		}
+		if got := encodeMessageB(msg.yb, msg.adb, msg.tag); !bytes.Equal(got, in) {
+			t.Fatalf("re-encoded message B got %x want %x", got, in)
+		}
 	})
 }
 
@@ -102,7 +114,13 @@ func FuzzDecodeMessageC(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, in []byte) {
-		_, _ = decodeMessageC(in)
+		msg, err := decodeMessageC(in)
+		if err != nil {
+			return
+		}
+		if got := encodeMessageC(msg.tag); !bytes.Equal(got, in) {
+			t.Fatalf("re-encoded message C got %x want %x", got, in)
+		}
 	})
 }
 
@@ -226,13 +244,29 @@ func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 			t.Fatalf("Start failed for fixed fuzz config: %v", err)
 		}
 		msgC, sess, err := initiator.Finish(messageB)
-		if err == nil {
-			if sess == nil {
-				t.Fatalf("Finish returned nil session without error")
+		// An honest responder with other associated data or randomness would
+		// also confirm, but fuzzing raw bytes cannot forge its tag. Only the
+		// fixed exchange's message B is expected to succeed.
+		if !bytes.Equal(messageB, exchange.msgB) {
+			if err == nil {
+				t.Fatalf("Finish accepted non-genuine message B %x", messageB)
 			}
-			if _, err := decodeMessageC(msgC); err != nil {
-				t.Fatalf("Finish returned malformed message C: %v", err)
+			if sess != nil {
+				t.Fatal("Finish rejection session got non-nil want nil")
 			}
+			if msgC != nil {
+				t.Fatalf("Finish rejection message C got %x want nil", msgC)
+			}
+			return
+		}
+		if err != nil {
+			t.Fatalf("Finish rejected genuine message B: %v", err)
+		}
+		if sess == nil {
+			t.Fatalf("Finish returned nil session without error")
+		}
+		if _, err := decodeMessageC(msgC); err != nil {
+			t.Fatalf("Finish returned malformed message C: %v", err)
 		}
 	})
 }
@@ -240,8 +274,8 @@ func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 func FuzzResponderFinishWithFuzzedMessageC(f *testing.F) {
 	initInput, respInput := defaultExchangeInputs()
 	exchange := newExchange(f, initInput, respInput)
-	msgC, _ := exchange.finishInitiator()
-	for _, seed := range messageCFuzzSeeds(msgC, exchange.msgA) {
+	genuineC, _ := exchange.finishInitiator()
+	for _, seed := range messageCFuzzSeeds(genuineC, exchange.msgA) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, messageC []byte) {
@@ -251,7 +285,21 @@ func FuzzResponderFinishWithFuzzedMessageC(f *testing.F) {
 		initInput, respInput := defaultExchangeInputs()
 		exchange := newExchange(t, initInput, respInput)
 		sess, err := exchange.responder.Finish(messageC)
-		if err == nil && sess == nil {
+		// Inputs and randomness are fixed and framing is canonical, so the
+		// genuine message C is the only one that can confirm.
+		if !bytes.Equal(messageC, genuineC) {
+			if err == nil {
+				t.Fatalf("Finish accepted non-genuine message C %x", messageC)
+			}
+			if sess != nil {
+				t.Fatal("Finish rejection session got non-nil want nil")
+			}
+			return
+		}
+		if err != nil {
+			t.Fatalf("Finish rejected genuine message C: %v", err)
+		}
+		if sess == nil {
 			t.Fatalf("Finish returned nil session without error")
 		}
 	})
