@@ -48,7 +48,7 @@ All three release-signing keys in `.github/allowed_signers` use `ssh-ed25519`, a
    - says whether the signer records in DNS can still be relied on. They cannot if the domain registration or DNS hosting may be compromised, or if the weakness also affects the domain's DNSSEC signatures, which use ECDSA P-256.
    - keeps the suspension in effect when independent verification is unavailable, or when a notice is authenticated solely through an affected key or record.
 3. **Protect Git access.** Assess whether the weakness also affects Git SSH authentication. If it does, revoke affected authentication keys, assess which repository-hosted records remain trustworthy under the applicable permissions and branch/tag protections, and publish suspension or recovery guidance through an independently authenticated channel.
-4. **Coordinate any signer rotation.** If signers are rotated, change `.github/allowed_signers` together with the exact catalogue that the Release policy checker enforces (`expectedSigners` in `tools/releasepolicy/policy.go`). Update the TXT records at `_cpace-signers.the-sarge.com` to the same keys before publishing a release signed by a new key, and delete the records of removed keys. Each new key must also be on the maintainer's GitHub account, or the [consumer setup](docs/release-verification.md#set-up-the-verifier) will reject the list. Any change to an accepted ADR-0007 requirement goes through the ADR process.
+4. **Coordinate any signer rotation.** If signers are rotated, change `.github/allowed_signers` together with the exact catalogue that the Release policy checker enforces (`expectedSigners` in `tools/releasepolicy/policy.go`). Follow the signer-change steps under [Secrets And Credentials](#secrets-and-credentials) for the other published copies. Any change to an accepted ADR-0007 requirement goes through the ADR process.
 
 ## Secrets And Credentials
 
@@ -89,6 +89,12 @@ Rotation guidelines:
   access.
 - If a secret is exposed, revoke and replace it before publishing details, then
   assess whether a private vulnerability report or security advisory is needed.
+- When release-signing keys change for any reason, update every published copy of the list, not only the repository's:
+  - Change `.github/allowed_signers` and `expectedSigners` in `tools/releasepolicy/policy.go` together.
+  - Add each new key to the maintainer's GitHub account before adding it to DNS. The [consumer setup](docs/release-verification.md#set-up-the-verifier) rejects a list containing a key that is not on that account.
+  - Update the [release verification guide](docs/release-verification.md#get-the-trusted-signer-file) wherever it states the number of keys. Its commands accept only Ed25519 keys, so change them before publishing a record for any other key type.
+  - Update the TXT records at `_cpace-signers.the-sarge.com` before publishing a release signed by a new key, and delete the records of removed keys. Use one record per key in the exact form `v=cpace1 ssh-ed25519 <base64 key>`; one malformed record makes the guide's commands reject the whole list.
+- If the domain registration or DNS hosting for `the-sarge.com` may be compromised, tell consumers not to rely on the signer records until control is restored and the records have been checked against `.github/allowed_signers`.
 
 ## Supported Versions
 
