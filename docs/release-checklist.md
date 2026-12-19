@@ -3,7 +3,7 @@
 This checklist is for future prerelease or production-readiness candidates. It
 does not make the current package production-ready.
 
-Current release status: `v0.1.3` was published on 2026-08-01 as an explicitly non-production-ready single-suite prerelease ([historical execution record](v0.1.3-release-plan.md)). No new release candidate is currently selected. [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) pauses `v1.0.0` and any production-readiness candidate until a superseding accepted ADR lifts the hold. Routine non-production `v0.x` maintenance prereleases (for example, one carrying the issue #308 confirmation-reflection fix) remain permitted using this checklist and the applicable exact-candidate evidence process, with a candidate-specific evidence record.
+Current release status: `v0.1.3` was published on 2026-08-01 as an explicitly non-production-ready single-suite prerelease ([historical execution record](v0.1.3-release-plan.md)). No new release candidate is currently selected. [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) bars tagging `v1.0.0` and making any production-readiness claim until a superseding accepted ADR lifts the hold. Routine non-production `v0.x` maintenance prereleases (for example, one carrying the issue #308 confirmation-reflection fix) remain permitted using this checklist and the applicable exact-candidate evidence process, with a candidate-specific evidence record.
 
 ## 1. Freeze Candidate Scope
 
