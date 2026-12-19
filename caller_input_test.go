@@ -2,6 +2,8 @@ package cpace
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"testing"
 )
 
@@ -58,5 +60,91 @@ func TestCallerInputHandoffMapsResponderRole(t *testing.T) {
 	}
 	if !bytes.Equal(normalized.responderID, []byte("responder")) {
 		t.Fatalf("normalized responder ID got %q want %q", normalized.responderID, "responder")
+	}
+}
+
+func TestNormalizedInputWipeClearsEveryField(t *testing.T) {
+	input := testInitiatorInput()
+	input.LocalAssociatedData = []byte("AD")
+	ni, err := normalizeStartInput(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := []struct {
+		name    string
+		storage []byte
+	}{
+		{"password", ni.password},
+		{"initiator ID", ni.initiatorID},
+		{"responder ID", ni.responderID},
+		{"CI", ni.ci},
+		{"session ID", ni.sid},
+		{"associated data", ni.ad},
+	}
+	for _, field := range fields {
+		if allZero(field.storage) {
+			t.Fatalf("%s storage was empty or cleared before wipe", field.name)
+		}
+	}
+
+	ni.wipe()
+
+	for _, field := range fields {
+		if !allZero(field.storage) {
+			t.Fatalf("%s storage was not cleared by wipe", field.name)
+		}
+	}
+}
+
+// The constructors must clear the password before sampling randomness, without
+// relying on the deferred wipe in startWithRandom and respondWithRandom.
+func TestCoreConstructorsClearPasswordBeforeRandomnessFailure(t *testing.T) {
+	_, msgA, err := startTestInitiator(testInitiatorInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := decodeMessageA(msgA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name      string
+		normalize func() (normalizedInput, error)
+		construct func(normalizedInput, io.Reader) error
+	}{
+		{
+			name:      "initiator",
+			normalize: func() (normalizedInput, error) { return normalizeStartInput(testInitiatorInput()) },
+			construct: func(ni normalizedInput, random io.Reader) error {
+				_, _, err := newInitiatorCore(ni, random)
+				return err
+			},
+		},
+		{
+			name:      "responder",
+			normalize: func() (normalizedInput, error) { return normalizeRespondInput(testResponderInput()) },
+			construct: func(ni normalizedInput, random io.Reader) error {
+				_, _, _, err := newResponderCore(ni, a.ya, a.ada, random)
+				return err
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ni, err := tc.normalize()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer ni.wipe()
+			if allZero(ni.password) {
+				t.Fatal("password storage was empty or cleared before construction")
+			}
+			if err := tc.construct(ni, failingReader{err: io.ErrUnexpectedEOF}); !errors.Is(err, ErrRandomness) {
+				t.Fatalf("constructor err got %v want ErrRandomness", err)
+			}
+			if !allZero(ni.password) {
+				t.Fatal("password storage was not cleared before the randomness failure")
+			}
+		})
 	}
 }

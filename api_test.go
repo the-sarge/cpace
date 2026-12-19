@@ -10,7 +10,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/gtank/ristretto255"
 )
@@ -342,6 +341,11 @@ func TestSessionCloseConcurrentExport(t *testing.T) {
 	ready := make(chan struct{}, workers)
 	errs := make(chan error, workers)
 	var closed atomic.Int64
+	// Closing the session is what stops the workers, including after a failure.
+	defer func() {
+		_ = sI.Close()
+		wg.Wait()
+	}()
 	for range workers {
 		wg.Go(func() {
 			<-start
@@ -370,8 +374,6 @@ func TestSessionCloseConcurrentExport(t *testing.T) {
 		case <-ready:
 		case err := <-errs:
 			t.Fatalf("unexpected Export err=%v", err)
-		case <-time.After(2 * time.Second):
-			t.Fatal("timed out waiting for concurrent exports")
 		}
 	}
 	if err := sI.Close(); err != nil {
@@ -419,16 +421,23 @@ func TestSessionMetadataConcurrentClose(t *testing.T) {
 	var wg sync.WaitGroup
 	start := make(chan struct{})
 	ready := make(chan struct{}, workers)
-	stop := make(chan struct{})
+	closed := make(chan struct{})
+	signalClosed := sync.OnceFunc(func() { close(closed) })
 	errs := make(chan string, workers)
+	defer func() {
+		signalClosed()
+		wg.Wait()
+	}()
 	for range workers {
 		wg.Go(func() {
 			<-start
 			reportedReady := false
 			for {
+				// Once closed is seen, finish one full pass that began after Close.
+				lastPass := false
 				select {
-				case <-stop:
-					return
+				case <-closed:
+					lastPass = true
 				default:
 				}
 				if !bytes.Equal(sI.TranscriptID(), transcriptID) {
@@ -441,6 +450,9 @@ func TestSessionMetadataConcurrentClose(t *testing.T) {
 				}
 				if !bytes.Equal(sI.PeerID(), peerID) {
 					errs <- "PeerID changed"
+					return
+				}
+				if lastPass {
 					return
 				}
 				if !reportedReady {
@@ -456,14 +468,12 @@ func TestSessionMetadataConcurrentClose(t *testing.T) {
 		case <-ready:
 		case msg := <-errs:
 			t.Fatal(msg)
-		case <-time.After(2 * time.Second):
-			t.Fatal("timed out waiting for metadata readers")
 		}
 	}
 	if err := sI.Close(); err != nil {
 		t.Fatal(err)
 	}
-	close(stop)
+	signalClosed()
 	wg.Wait()
 	close(errs)
 	for msg := range errs {
