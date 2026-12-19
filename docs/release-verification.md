@@ -4,16 +4,50 @@ Official releases are published as signed annotated Git tags. The canonical sour
 
 ## Verify A Release Tag
 
-> **First-time verifiers:** the project does not yet publish its release-signer catalogue through an independently authenticated channel. If you do not already hold an independently authenticated copy, you cannot complete this check. Stop here rather than bootstrapping trust from the checkout under review.
+> **First-time verifiers:** [build your trusted signer file from DNS](#get-the-trusted-signer-file) before running the setup commands. If that step fails and you hold no other independently authenticated copy, stop rather than bootstrapping trust from the checkout under review.
 
-> **Holders of the older seven-entry catalogue:** releases newer than `v0.1.3` need an independently authenticated copy of the three-entry catalogue. If you have only the seven-entry catalogue, even if it is already installed as your active verifier, stop before verifying or checking out a newer release: it would accept a tag signed by a removed key. It remains usable for `v0.1.0` through `v0.1.3`.
+> **Holders of the older seven-entry catalogue:** releases newer than `v0.1.3` need an independently authenticated copy of the three-entry catalogue. If you have only the seven-entry catalogue, even if it is already installed as your active verifier, [build the current one from DNS](#get-the-trusted-signer-file) and install it before verifying or checking out a newer release: the older catalogue would accept a tag signed by a removed key. If you cannot replace it, stop. The older catalogue remains usable for `v0.1.0` through `v0.1.3`.
 
-Git verifies SSH signatures against an allowed signers file. CI uses the checked-in three-entry project signer catalogue at `.github/allowed_signers`. Because `.github/allowed_signers` inside an unverified checkout comes from the release under review and the maintainer's GitHub account may also hold non-release SSH keys, **never install `.github/allowed_signers` directly from an untrusted checkout and never pass fetched GitHub account keys directly to `git verify-tag`**. Instead, supply an explicit `TRUSTED_SIGNERS_FILE` obtained from an independently authenticated source outside the checkout being verified (for example, a previously verified local copy or an out-of-band authenticated release-signer catalogue), keep fetched GitHub account keys in a **comparison-only** file, and install only the authenticated release-signer entries into your dedicated active verifier (`~/.config/git/cpace-allowed-signers`).
+Git verifies SSH signatures against an allowed signers file. CI uses the checked-in three-entry project signer catalogue at `.github/allowed_signers`. Because `.github/allowed_signers` inside an unverified checkout comes from the release under review and the maintainer's GitHub account may also hold non-release SSH keys, **never install `.github/allowed_signers` directly from an untrusted checkout and never pass fetched GitHub account keys directly to `git verify-tag`**. Instead, supply an explicit `TRUSTED_SIGNERS_FILE` obtained from an independently authenticated source outside the checkout being verified (for example, the file you [build from DNS](#get-the-trusted-signer-file) or a previously verified copy of the three-entry catalogue), keep fetched GitHub account keys in a **comparison-only** file, and install only the authenticated release-signer entries into your dedicated active verifier (`~/.config/git/cpace-allowed-signers`).
+
+### Get The Trusted Signer File
+
+The project publishes its release-signing keys in DNS, separately from GitHub, as DNSSEC-signed TXT records at `_cpace-signers.the-sarge.com`. Each record holds one public key. These commands need `curl` and `jq`. They ask Google Public DNS for the records over HTTPS and write the signer file only if Google reports that the answer passed DNSSEC validation and every record has the expected form:
+
+```sh
+(
+  set -eu
+  umask 077
+  signers="$HOME/.config/git/cpace-signers-from-dns"
+  mkdir -p "$HOME/.config/git"
+  rm -f "$signers"
+  tmpdir="$(mktemp -d)"
+  trap 'rm -rf "$tmpdir"' EXIT
+
+  curl -fsS 'https://dns.google/resolve?name=_cpace-signers.the-sarge.com&type=TXT' -o "$tmpdir/reply"
+  jq -er '
+    if .Status != 0 or .AD != true then error("reply is missing or not DNSSEC-validated")
+    else [.Answer[]? | select(.type == 16) | .data | ltrimstr("\"") | rtrimstr("\"")]
+    | if length > 0 and all(.[]; test("\\Av=cpace1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43}\\z"))
+      then .[] | "the-sarge@the-sarge.com " + ltrimstr("v=cpace1 ")
+      else error("missing or unexpected signer record") end
+    end' "$tmpdir/reply" > "$tmpdir/signers"
+  ssh-keygen -lf "$tmpdir/signers"
+  mv "$tmpdir/signers" "$signers"
+)
+```
+
+Expect three ED25519 fingerprints. If the commands report an error, no signer file is left at that path; do not substitute a file from an unverified source.
+
+This file is only as trustworthy as the places it comes from. You are relying on Google Public DNS to validate the answer, and on the security of the `the-sarge.com` domain registration and DNS hosting. The setup commands below also require every key to appear on the maintainer's GitHub account, so control of DNS alone cannot add a key that is not already on that account, and control of GitHub alone cannot change the list in DNS. A modified checkout could name a different domain here, so confirm that `the-sarge.com` is the maintainer's domain from a source outside the checkout you are verifying.
+
+### Set Up The Verifier
 
 ```sh
 # Set TRUSTED_SIGNERS_FILE to an independently authenticated copy of the project's
 # authorized release signers outside the unverified checkout being checked.
-TRUSTED_SIGNERS_FILE=/path/to/independently-authenticated-allowed_signers
+# This is the file built from DNS above; change the path if you use another authenticated copy.
+TRUSTED_SIGNERS_FILE="$HOME/.config/git/cpace-signers-from-dns"
 
 (
   set -eu
@@ -80,7 +114,7 @@ mv "$HOME/.config/git/cpace-allowed-signers.staged" "$HOME/.config/git/cpace-all
 
 (If the fingerprints do not match, do **not** run `mv`; instead remove the staged files with `rm -f "$HOME/.config/git/cpace-github-keys.staged" "$HOME/.config/git/cpace-allowed-signers.staged"` and stop.)
 
-Replacing an older seven-entry catalogue: the project reduced its release signers from seven keys to three after `v0.1.3`. A trusted copy or installed `$HOME/.config/git/cpace-allowed-signers` that still lists seven keys accepts signatures from four keys that no longer sign releases. Once you hold an independently authenticated copy of the three-entry catalogue, repeat the steps above with it to replace your active verifier, and stop using the older copy as `TRUSTED_SIGNERS_FILE`. The project does not yet publish the three-entry catalogue through an independently authenticated channel. If you have no such copy, do not take one from an unverified checkout or from fetched GitHub account keys; stop as described at the top of this section. The three remaining keys include the one that signed `v0.1.0` through `v0.1.3`, so those tags still verify.
+Replacing an older seven-entry catalogue: the project reduced its release signers from seven keys to three after `v0.1.3`. A trusted copy or installed `$HOME/.config/git/cpace-allowed-signers` that still lists seven keys accepts signatures from four keys that no longer sign releases. [Build the three-entry catalogue from DNS](#get-the-trusted-signer-file), repeat the setup steps above with it to replace your active verifier, and stop using the older copy as `TRUSTED_SIGNERS_FILE`. If you cannot get an independently authenticated copy, do not take one from an unverified checkout or from fetched GitHub account keys; stop as described at the top of this section. The three remaining keys include the one that signed `v0.1.0` through `v0.1.3`, so those tags still verify.
 
 Migrating from an older shared global allowed-signers file: if you previously appended keys from `https://github.com/the-sarge.keys` to a shared global file (such as `~/.ssh/allowed_signers`), switch to the dedicated `$HOME/.config/git/cpace-allowed-signers` file above and confirm the effective path with `git config --show-origin --get gpg.ssh.allowedSignersFile` before running bare `git verify-tag` commands. If you clean up the shared global file, review `the-sarge@the-sarge.com` entries against the authorized release-signer catalogue while preserving unrelated trust entries for other repositories or principals.
 
