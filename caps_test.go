@@ -2,6 +2,8 @@ package cpace
 
 import (
 	"bytes"
+	"errors"
+	"runtime"
 	"slices"
 	"testing"
 )
@@ -133,14 +135,30 @@ func TestPackageOwnedCapPolicyAcceptsInputCopies(t *testing.T) {
 }
 
 func TestPackageOwnedCapPolicyRejectsInputBeforeCopying(t *testing.T) {
+	// A password at its cap makes any copy of it cost more than a rejection.
 	cfg := testInitiatorInput()
+	cfg.Password = bytes.Repeat([]byte{0x41}, maxPasswordLength)
 	cfg.LocalAssociatedData = bytes.Repeat([]byte{0x42}, localAssociatedDataCap.length+1)
 	originalPassword := clone(cfg.Password)
 
-	accepted, err := acceptInput(cfg)
-	if err == nil {
-		accepted.wipe()
-		t.Fatal("acceptInput succeeded for oversized local associated data")
+	const rejections = 100
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	for range rejections {
+		accepted, err := acceptInput(cfg)
+		if err == nil {
+			accepted.wipe()
+			t.Fatal("acceptInput succeeded for oversized local associated data")
+		}
+		if !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("acceptInput err got %v want ErrInvalidInput", err)
+		}
+	}
+	runtime.ReadMemStats(&after)
+
+	perRejection := (after.TotalAlloc - before.TotalAlloc) / rejections
+	if perRejection >= maxPasswordLength {
+		t.Fatalf("bytes allocated per rejection got %d want less than %d", perRejection, maxPasswordLength)
 	}
 	if !bytes.Equal(cfg.Password, originalPassword) {
 		t.Fatal("acceptInput mutated caller input on a later cap failure")
