@@ -135,10 +135,9 @@ func TestPackageOwnedCapPolicyAcceptsInputCopies(t *testing.T) {
 }
 
 func TestPackageOwnedCapPolicyRejectsInputBeforeCopying(t *testing.T) {
-	// A password at its 4 KiB cap makes any copy of it cost more than a rejection.
-	const passwordLength = 4 << 10
+	// A password at its cap makes any copy of it cost more than a rejection.
 	cfg := testInitiatorInput()
-	cfg.Password = bytes.Repeat([]byte{0x41}, passwordLength)
+	cfg.Password = bytes.Repeat([]byte{0x41}, maxPasswordLength)
 	cfg.LocalAssociatedData = bytes.Repeat([]byte{0x42}, localAssociatedDataCap.length+1)
 	originalPassword := clone(cfg.Password)
 
@@ -158,8 +157,8 @@ func TestPackageOwnedCapPolicyRejectsInputBeforeCopying(t *testing.T) {
 	runtime.ReadMemStats(&after)
 
 	perRejection := (after.TotalAlloc - before.TotalAlloc) / rejections
-	if perRejection >= passwordLength {
-		t.Fatalf("bytes allocated per rejection got %d want less than %d", perRejection, passwordLength)
+	if perRejection >= maxPasswordLength {
+		t.Fatalf("bytes allocated per rejection got %d want less than %d", perRejection, maxPasswordLength)
 	}
 	if !bytes.Equal(cfg.Password, originalPassword) {
 		t.Fatal("acceptInput mutated caller input on a later cap failure")

@@ -341,9 +341,10 @@ func TestSessionCloseConcurrentExport(t *testing.T) {
 	ready := make(chan struct{}, workers)
 	errs := make(chan error, workers)
 	var closed atomic.Int64
-	// Closing the session is what stops the workers, including after a failure.
+	// Stop workers independently of Close so that its failure cannot hang cleanup.
+	stop := make(chan struct{})
 	defer func() {
-		_ = sI.Close()
+		close(stop)
 		wg.Wait()
 	}()
 	for range workers {
@@ -351,6 +352,11 @@ func TestSessionCloseConcurrentExport(t *testing.T) {
 			<-start
 			reportedReady := false
 			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
 				_, err := sI.Export([]byte("label"), []byte("ctx"), 32)
 				switch {
 				case err == nil:
@@ -358,10 +364,12 @@ func TestSessionCloseConcurrentExport(t *testing.T) {
 						ready <- struct{}{}
 						reportedReady = true
 					}
-				case errors.Is(err, ErrSessionClosed):
+				case errors.Is(err, ErrSessionClosed) && reportedReady:
 					closed.Add(1)
 					return
 				default:
+					// Includes ErrSessionClosed before this worker reported ready,
+					// which the unbounded wait below must hear about.
 					errs <- err
 					return
 				}
@@ -433,7 +441,8 @@ func TestSessionMetadataConcurrentClose(t *testing.T) {
 			<-start
 			reportedReady := false
 			for {
-				// Once closed is seen, finish one full pass that began after Close.
+				// Once closed is seen, finish one full pass. On the success path
+				// that pass began after Close returned.
 				lastPass := false
 				select {
 				case <-closed:

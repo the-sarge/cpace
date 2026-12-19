@@ -96,9 +96,25 @@ func TestNormalizedInputWipeClearsEveryField(t *testing.T) {
 	}
 }
 
-// The constructors must clear the password before sampling randomness, without
-// relying on the deferred wipe in startWithRandom and respondWithRandom.
-func TestCoreConstructorsClearPasswordBeforeRandomnessFailure(t *testing.T) {
+// passwordObservingReader records whether password was already cleared when
+// randomness was first requested, then fails the read.
+type passwordObservingReader struct {
+	password       []byte
+	reads          int
+	clearedAtFirst bool
+}
+
+func (r *passwordObservingReader) Read([]byte) (int, error) {
+	if r.reads == 0 {
+		r.clearedAtFirst = allZero(r.password)
+	}
+	r.reads++
+	return 0, io.ErrUnexpectedEOF
+}
+
+// Checking during the read, not after the constructor returns, rejects a clear
+// that is deferred or moved below scalar sampling.
+func TestCoreConstructorsClearPasswordBeforeRandomness(t *testing.T) {
 	_, msgA, err := startTestInitiator(testInitiatorInput())
 	if err != nil {
 		t.Fatal(err)
@@ -139,11 +155,15 @@ func TestCoreConstructorsClearPasswordBeforeRandomnessFailure(t *testing.T) {
 			if allZero(ni.password) {
 				t.Fatal("password storage was empty or cleared before construction")
 			}
-			if err := tc.construct(ni, failingReader{err: io.ErrUnexpectedEOF}); !errors.Is(err, ErrRandomness) {
+			random := &passwordObservingReader{password: ni.password}
+			if err := tc.construct(ni, random); !errors.Is(err, ErrRandomness) {
 				t.Fatalf("constructor err got %v want ErrRandomness", err)
 			}
-			if !allZero(ni.password) {
-				t.Fatal("password storage was not cleared before the randomness failure")
+			if random.reads == 0 {
+				t.Fatal("constructor failed without requesting randomness")
+			}
+			if !random.clearedAtFirst {
+				t.Fatal("password storage was still live when randomness was requested")
 			}
 		})
 	}
