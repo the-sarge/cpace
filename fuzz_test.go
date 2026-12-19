@@ -244,8 +244,9 @@ func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 			t.Fatalf("Start failed for fixed fuzz config: %v", err)
 		}
 		msgC, sess, err := initiator.Finish(messageB)
-		// Inputs and randomness are fixed and framing is canonical, so the
-		// genuine message B is the only one that can confirm.
+		// An honest responder with other associated data or randomness would
+		// also confirm, but fuzzing raw bytes cannot forge its tag. Only the
+		// fixed exchange's message B is expected to succeed.
 		if !bytes.Equal(messageB, exchange.msgB) {
 			if err == nil {
 				t.Fatalf("Finish accepted non-genuine message B %x", messageB)
