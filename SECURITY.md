@@ -47,7 +47,7 @@ All seven release-signing keys in `.github/allowed_signers` use `ssh-ed25519`, a
    - tells consumers to suspend reliance on affected signatures, even good signatures from an expected key, until they can independently authenticate the recovery guidance and establish trust in both any replacement signer set and the specific release identity.
    - keeps the suspension in effect when independent verification is unavailable, or when a notice is authenticated solely through an affected key or record.
 3. **Protect Git access.** Assess whether the weakness also affects Git SSH authentication. If it does, revoke affected authentication keys, assess which repository-hosted records remain trustworthy under the applicable permissions and branch/tag protections, and publish suspension or recovery guidance through an independently authenticated channel.
-4. **Coordinate signer rotation.** Change `.github/allowed_signers` together with the exact catalogue that the Release policy checker enforces (`expectedSigners` in `tools/releasepolicy/policy.go`). Any change to an accepted ADR-0007 requirement goes through the ADR process.
+4. **Coordinate any signer rotation.** If signers are rotated, change `.github/allowed_signers` together with the exact catalogue that the Release policy checker enforces (`expectedSigners` in `tools/releasepolicy/policy.go`). Any change to an accepted ADR-0007 requirement goes through the ADR process.
 
 ## Secrets And Credentials
 
