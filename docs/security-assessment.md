@@ -91,7 +91,7 @@ Do not mark a release production-ready until:
 - `go test ./...` and `go test -race ./...` pass
 - parser and protocol fuzz targets have completed a meaningful run
 - every target in the fuzz-target registry (`.github/fuzz-targets.json`, with target function, package, and OSS-Fuzz-compatible binary name) has run for more than five minutes on release hardware or the manual long-fuzz workflow after the `go test ./...` drift check has passed
-- `govulncheck -test ./...`, advisory `gosec`, and `staticcheck ./...` pass
+- `govulncheck -test ./...`, `gosec`, and `staticcheck ./...` pass
 - this assessment and `docs/spec-matrix.md` are reviewed
 - no critical or high independent review findings remain
 - the accepted [ADR-0011](adr/0011-post-256bit-ecc-roadmap.md) roadmap hold is lifted by a superseding accepted ADR under its re-entry triggers (holding `v0.x` and pausing `v1.0.0`, proactive outreach under issues #29-#31, and independent audit commissioning under issue #32 while permitting routine `v0.x` maintenance)

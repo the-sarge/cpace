@@ -49,7 +49,7 @@ Roadmap hold: accepted [docs/adr/0011-post-256bit-ecc-roadmap.md](adr/0011-post-
   transcripts and SHA-256 digests, including the iMacPro all-target non-pass
   and clean same-host targeted `FuzzProtocolConsistency` rerun.
 - `docs/performance.md` for local benchmark and allocation-measurement guidance.
-- `docs/ci-policy.md` for hosted-runner policy, advisory lanes, long-fuzz
+- `docs/ci-policy.md` for hosted-runner policy, background signal, long-fuzz
   evidence, and signed release tags.
 - `docs/release-checklist.md` for exact-candidate release evidence steps.
 
