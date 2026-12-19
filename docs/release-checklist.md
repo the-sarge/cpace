@@ -148,11 +148,11 @@ Before tagging, confirm:
 
 ## 10. Signed Tag
 
-Create and locally verify a signed annotated tag:
+From the repository root, with the release commit checked out, create and locally verify a signed annotated tag. The check uses the repository's signer list, as Release Validation does, instead of your own Git settings:
 
 ```sh
 git tag -s vX.Y.Z -m "vX.Y.Z"
-git verify-tag vX.Y.Z
+git -c gpg.ssh.allowedSignersFile=.github/allowed_signers verify-tag vX.Y.Z
 ```
 
 Before pushing any tag, confirm no signer-authentication incident is active under [the Security Policy signer-incident procedure](../SECURITY.md#public-cryptanalysis-and-release-signing-trust); if triage determines the active signer can no longer authenticate releases, stop here — do **not** push the tag — and follow the suspension procedure below. Otherwise, push the signed tag:
