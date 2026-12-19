@@ -71,15 +71,19 @@ assert_classification mixed "docs/governance.md
 
 rename_repo="$tmpdir/rename-repo"
 mkdir "$rename_repo"
-git -C "$rename_repo" -c init.defaultBranch=main init -q
-git -C "$rename_repo" config user.email "ci-classifier@example.invalid"
-git -C "$rename_repo" config user.name "CI Classifier Test"
-mkdir -p "$rename_repo/docs"
-printf '# Dependency Review\n' >"$rename_repo/docs/dependency-review.md"
-git -C "$rename_repo" add docs/dependency-review.md
-git -C "$rename_repo" commit -q -m "seed docs"
-git -C "$rename_repo" mv docs/dependency-review.md docs/dependency-review-renamed.md
-git -C "$rename_repo" diff --name-only --no-renames HEAD >"$tmpdir/rename.paths"
+(
+  # Ignore the developer's git config: signing, hooks or templates would break the fixture.
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  git -C "$rename_repo" -c init.defaultBranch=main init -q
+  git -C "$rename_repo" config user.email "ci-classifier@example.invalid"
+  git -C "$rename_repo" config user.name "CI Classifier Test"
+  mkdir -p "$rename_repo/docs"
+  printf '# Dependency Review\n' >"$rename_repo/docs/dependency-review.md"
+  git -C "$rename_repo" add docs/dependency-review.md
+  git -C "$rename_repo" commit -q -m "seed docs"
+  git -C "$rename_repo" mv docs/dependency-review.md docs/dependency-review-renamed.md
+  git -C "$rename_repo" diff --name-only --no-renames HEAD >"$tmpdir/rename.paths"
+)
 "$repo_root/scripts/classify-check-changes.sh" <"$tmpdir/rename.paths" >"$tmpdir/rename.out"
 grep -Fxq "docs_only=true" "$tmpdir/rename.out"
 grep -Fxq "evidence_changed=true" "$tmpdir/rename.out"

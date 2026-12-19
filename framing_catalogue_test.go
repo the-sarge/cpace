@@ -183,7 +183,11 @@ func messageFieldsForCatalogueWithLength(spec messageSpec, target, length int) [
 
 func messageFramingMalformedCases(target messageFramingTarget) []messageFramingCase {
 	valid := target.valid()
+	header := messageHeader(target.role)
 	cases := []messageFramingCase{
+		{"empty message", nil, "truncated header"},
+		{"one-byte header", header[:1], "truncated header"},
+		{"two-byte header", header[:2], "truncated header"},
 		{"truncated field", truncatedMessage(valid), messageFramingFinalFieldTruncation(target.role)},
 		{"trailing data", append(clone(valid), 0), "trailing data"},
 		{"wrong format", withMessageHeader(valid, 0, wireSuite, target.role), "wrong wire format version"},
