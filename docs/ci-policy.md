@@ -76,9 +76,9 @@ docs.
 The intended required PR gates are:
 
 - `Check` in `.github/workflows/ci.yml`. It runs on GitHub-hosted Ubuntu runners with read-only repository permissions.
-  - Every run sets up Go, tests the Go-tool catalogue and routing, runs the release policy checker and its module tests, and runs `go vet` and Staticcheck for `tools/releasepolicy`.
-  - Code changes also run `go test ./...`, the release-helper, CI change-classifier, and fuzz-input validator smoke tests, `go vet` and Staticcheck for `tools/evidencebaseline`, and the evidence baseline validator.
-  - Docs-only PRs check the PR diff for whitespace errors and changed Markdown files for valid UTF-8, without root-module tests. They also run the evidence baseline validator if they touch `docs/evidence-baseline.md`, `docs/evidence-baseline-summary-docs.txt`, `docs/evidence/**`, or any summary doc listed in `docs/evidence-baseline-summary-docs.txt`.
+  - Every run checks out the repository, classifies the changes, sets up Go, tests the Go-tool catalogue and routing, runs the release policy checker and its module tests, and runs `go vet` and Staticcheck for `tools/releasepolicy`.
+  - Pushes to `main`, manual runs and PRs that change any file other than `*.md` or `docs/**` also report the Go environment and run `go test ./...`, the release-helper, CI change-classifier, and fuzz-input validator smoke tests, `go vet` and Staticcheck for `tools/evidencebaseline`, and the evidence baseline validator.
+  - Docs-only PRs, which change only `*.md` files or files under `docs/`, check the PR diff for whitespace errors and changed Markdown files for valid UTF-8, without root-module tests. They also run the evidence baseline validator if they touch `docs/evidence-baseline.md`, `docs/evidence-baseline-summary-docs.txt`, `docs/evidence/**`, or any summary doc listed in `docs/evidence-baseline-summary-docs.txt`.
 - `DCO` in `.github/workflows/dco.yml`. It checks every PR commit for a
   `Signed-off-by` trailer.
 - `Dependency Gate` in `.github/workflows/dependency-gate.yml`. It runs GitHub
