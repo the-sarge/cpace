@@ -22,7 +22,7 @@ func TestLengthValueEncodingBoundaries(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			payload := bytes.Repeat([]byte{0xaa}, tc.length)
-			got := prependLen(payload)
+			got := prependLen(clone(payload))
 			wantPrefix, err := hex.DecodeString(tc.wantPrefix)
 			if err != nil {
 				t.Fatal(err)
