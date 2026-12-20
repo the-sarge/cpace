@@ -134,6 +134,10 @@ func TestConfirmedExchangeAndExport(t *testing.T) {
 }
 
 func TestExportLengthBoundaries(t *testing.T) {
+	// HKDF also rejects lengths above 16320, masking a raised package limit.
+	if got := maxHKDFOutput; got != 16320 {
+		t.Fatalf("export limit got %d want 16320", got)
+	}
 	sI, _ := completeExchange(t, testInitiatorInput(), testResponderInput())
 
 	cases := []struct {
@@ -144,9 +148,9 @@ func TestExportLengthBoundaries(t *testing.T) {
 		{"negative", -1, true},
 		{"zero", 0, false},
 		{"one", 1, false},
-		{"max minus one", maxHKDFOutput - 1, false},
-		{"max", maxHKDFOutput, false},
-		{"over max", maxHKDFOutput + 1, true},
+		{"max minus one", 16319, false},
+		{"max", 16320, false},
+		{"over max", 16321, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -157,6 +161,10 @@ func TestExportLengthBoundaries(t *testing.T) {
 				}
 				if !errors.Is(err, ErrInvalidInput) {
 					t.Fatalf("Export err got %v want ErrInvalidInput", err)
+				}
+				// The HKDF fallback also wraps ErrInvalidInput.
+				if tc.length == 16321 && !strings.Contains(err.Error(), "invalid export length") {
+					t.Fatalf("Export err got %v want package rejection containing %q", err, "invalid export length")
 				}
 				return
 			}

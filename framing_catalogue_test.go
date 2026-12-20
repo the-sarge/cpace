@@ -220,9 +220,13 @@ func messageFramingFinalFieldTruncation(role byte) string {
 }
 
 func messageFramingAggregateCases(target messageFramingTarget) []messageFramingCase {
-	tooLarge := append(messageHeader(target.role), bytes.Repeat([]byte{0x80}, maxMessageLength)...)
+	const limit = 128 << 10
+	// Continuation bytes force a field parsing error if the size check passes.
+	tooLarge := bytes.Repeat([]byte{0x80}, limit+1)
+	copy(tooLarge, messageHeader(target.role))
 	return []messageFramingCase{
-		{"too large", tooLarge, "message too large"},
+		{"at limit", tooLarge[:limit], "malformed LEB128"},
+		{"one over limit", tooLarge, "message too large"},
 		{"wrong suite before size", withMessageHeader(tooLarge, wireFormatV1, 0, target.role), "wrong suite"},
 		{"wrong role before size", withMessageHeader(tooLarge, wireFormatV1, wireSuite, otherMessageRole(target.role)), "wrong role"},
 	}

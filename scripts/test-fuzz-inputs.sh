@@ -68,8 +68,8 @@ run_validator() {
 
 run_without_jq() {
   (
-    export FUZZTIME=10m PARALLEL=2 FUZZ_RACE=0
-    PATH="$fixture_dir/no-jq" /bin/sh "$validator" "$valid_registry"
+    export PATH="$fixture_dir/no-jq"
+    run_validator "$valid_registry"
   )
 }
 

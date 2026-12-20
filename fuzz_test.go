@@ -229,11 +229,25 @@ func FuzzRespondWithFuzzedMessageA(f *testing.F) {
 func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 	initInput, respInput := defaultExchangeInputs()
 	exchange := newExchange(f, initInput, respInput)
-	msgC, _ := exchange.finishInitiator()
+	msgC, session := exchange.finishInitiator()
+	_ = session.Close()
+	_ = exchange.responder.Close()
+
+	respInput.LocalAssociatedData = []byte("other responder data")
+	other, otherB, err := respondTestResponder(respInput, exchange.msgA)
+	if err != nil {
+		f.Fatal(err)
+	}
+	_ = other.Close()
+	if bytes.Equal(otherB, exchange.msgB) {
+		f.Fatal("distinct responder data produced identical messages")
+	}
 	invalid := mustLoadDraftInvalidVector(f)
-	for _, seed := range messageBFuzzSeeds(exchange.msgB, msgC, invalid.InvalidY1) {
+	seeds := messageBFuzzSeeds(exchange.msgB, msgC, invalid.InvalidY1)
+	for _, seed := range seeds {
 		f.Add(seed)
 	}
+	f.Add(otherB)
 	f.Fuzz(func(t *testing.T, messageB []byte) {
 		if len(messageB) > fuzzProtocolInputCap {
 			t.Skip()
@@ -243,13 +257,12 @@ func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 		if err != nil {
 			t.Fatalf("Start failed for fixed fuzz config: %v", err)
 		}
-		msgC, sess, err := initiator.Finish(messageB)
-		// An honest responder with other associated data or randomness would
-		// also confirm, but fuzzing raw bytes cannot forge its tag. Only the
-		// fixed exchange's message B is expected to succeed.
-		if !bytes.Equal(messageB, exchange.msgB) {
-			if err == nil {
-				t.Fatalf("Finish accepted non-genuine message B %x", messageB)
+		msgC, sess, err := initiator.Finish(clone(messageB))
+		// Other honest responses can confirm the same message A. Only the
+		// known examples have a predetermined outcome.
+		if err != nil {
+			if bytes.Equal(messageB, exchange.msgB) || bytes.Equal(messageB, otherB) {
+				t.Fatalf("Finish rejected genuine message B: %v", err)
 			}
 			if sess != nil {
 				t.Fatal("Finish rejection session got non-nil want nil")
@@ -259,11 +272,21 @@ func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 			}
 			return
 		}
-		if err != nil {
-			t.Fatalf("Finish rejected genuine message B: %v", err)
-		}
 		if sess == nil {
 			t.Fatalf("Finish returned nil session without error")
+		}
+		defer func() { _ = sess.Close() }()
+		for i, seed := range seeds {
+			if !bytes.Equal(seed, exchange.msgB) && bytes.Equal(messageB, seed) {
+				t.Fatalf("Finish accepted invalid message B seed %d", i)
+			}
+		}
+		b, err := decodeMessageB(messageB)
+		if err != nil {
+			t.Fatalf("Finish accepted malformed message B: %v", err)
+		}
+		if got := sess.PeerAssociatedData(); !bytes.Equal(got, b.adb) {
+			t.Fatalf("Finish session peer data got %q want %q", got, b.adb)
 		}
 		if _, err := decodeMessageC(msgC); err != nil {
 			t.Fatalf("Finish returned malformed message C: %v", err)

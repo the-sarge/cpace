@@ -5,14 +5,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
+	"io"
 	"os"
-	"path/filepath"
+	"os/exec"
 	"reflect"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -64,18 +62,27 @@ func TestFuzzTargetRegistrySchema(t *testing.T) {
 
 func TestFuzzTargetRegistryMatchesDefinedTargets(t *testing.T) {
 	entries := readFuzzTargetRegistry(t)
-	registeredTargets := make(map[string]struct{}, len(entries))
+	want := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		registeredTargets[entry.Target] = struct{}{}
+		want = append(want, entry.Target)
 	}
 
-	definedTargets := discoverDefinedFuzzTargets(t)
-	if len(definedTargets) == 0 {
-		t.Fatal("no func FuzzXxx(f *testing.F) definitions found")
+	// Ask the compiled test binary which fuzz targets Go registered.
+	// List mode exits before running tests, including this one.
+	binary, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	if !reflect.DeepEqual(sortedKeys(registeredTargets), sortedKeys(definedTargets)) {
-		t.Fatalf("defined fuzz targets got %v want %v", sortedKeys(definedTargets), sortedKeys(registeredTargets))
+	cmd := exec.CommandContext(t.Context(), binary, "-test.list=^Fuzz") // #nosec G204,G702 -- Runs this test binary with a fixed list filter.
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("list fuzz targets: %v", err)
+	}
+	got := strings.Fields(string(out))
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("runnable fuzz targets got %v want %v", got, want)
 	}
 }
 
@@ -122,63 +129,17 @@ func readFuzzTargetRegistry(tb testing.TB) []fuzzTargetRegistryEntry {
 	if err := decoder.Decode(&entries); err != nil {
 		tb.Fatalf("parse .github/fuzz-targets.json: %v", err)
 	}
+	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
+		if err == nil {
+			tb.Fatal(".github/fuzz-targets.json contains multiple JSON values")
+		}
+		tb.Fatalf("parse trailing data in .github/fuzz-targets.json: %v", err)
+	}
 	if len(entries) == 0 {
 		tb.Fatal(".github/fuzz-targets.json contains no targets")
 	}
 
 	return entries
-}
-
-func discoverDefinedFuzzTargets(tb testing.TB) map[string]struct{} {
-	tb.Helper()
-
-	files, err := filepath.Glob("*_test.go")
-	if err != nil {
-		tb.Fatalf("list *_test.go files: %v", err)
-	}
-
-	targets := make(map[string]struct{})
-	fset := token.NewFileSet()
-	for _, name := range files {
-		parsed, err := parser.ParseFile(fset, name, nil, 0)
-		if err != nil {
-			tb.Fatalf("parse %s: %v", name, err)
-		}
-		for _, decl := range parsed.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || !strings.HasPrefix(fn.Name.Name, "Fuzz") {
-				continue
-			}
-			if hasTestingFSignature(fn) {
-				targets[fn.Name.Name] = struct{}{}
-			}
-		}
-	}
-
-	return targets
-}
-
-func hasTestingFSignature(fn *ast.FuncDecl) bool {
-	if fn.Type.Params == nil || len(fn.Type.Params.List) != 1 {
-		return false
-	}
-	if fn.Type.Results != nil && len(fn.Type.Results.List) != 0 {
-		return false
-	}
-	param := fn.Type.Params.List[0]
-	if len(param.Names) != 1 {
-		return false
-	}
-	star, ok := param.Type.(*ast.StarExpr)
-	if !ok {
-		return false
-	}
-	selector, ok := star.X.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	pkg, ok := selector.X.(*ast.Ident)
-	return ok && pkg.Name == "testing" && selector.Sel.Name == "F"
 }
 
 func readOSSFuzzBuildTargets(tb testing.TB) []ossFuzzBuildTarget {
@@ -234,13 +195,4 @@ func readModulePath(tb testing.TB) string {
 	}
 	tb.Fatal("go.mod has no module line")
 	return ""
-}
-
-func sortedKeys(set map[string]struct{}) []string {
-	keys := make([]string, 0, len(set))
-	for key := range set {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }
