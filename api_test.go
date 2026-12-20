@@ -134,6 +134,10 @@ func TestConfirmedExchangeAndExport(t *testing.T) {
 }
 
 func TestExportLengthBoundaries(t *testing.T) {
+	// HKDF also rejects lengths above 16320, masking a raised package limit.
+	if got := maxHKDFOutput; got != 16320 {
+		t.Fatalf("export limit got %d want 16320", got)
+	}
 	sI, _ := completeExchange(t, testInitiatorInput(), testResponderInput())
 
 	cases := []struct {

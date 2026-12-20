@@ -285,8 +285,8 @@ func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 		if err != nil {
 			t.Fatalf("Finish accepted malformed message B: %v", err)
 		}
-		if !bytes.Equal(sess.PeerAssociatedData(), b.adb) {
-			t.Fatal("Finish session peer data differs from message B")
+		if got := sess.PeerAssociatedData(); !bytes.Equal(got, b.adb) {
+			t.Fatalf("Finish session peer data got %q want %q", got, b.adb)
 		}
 		if _, err := decodeMessageC(msgC); err != nil {
 			t.Fatalf("Finish returned malformed message C: %v", err)
