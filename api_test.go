@@ -162,6 +162,10 @@ func TestExportLengthBoundaries(t *testing.T) {
 				if !errors.Is(err, ErrInvalidInput) {
 					t.Fatalf("Export err got %v want ErrInvalidInput", err)
 				}
+				// The HKDF fallback also wraps ErrInvalidInput.
+				if tc.length == 16321 && !strings.Contains(err.Error(), "invalid export length") {
+					t.Fatalf("Export err got %v want package rejection containing %q", err, "invalid export length")
+				}
 				return
 			}
 			if err != nil {

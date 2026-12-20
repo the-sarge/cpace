@@ -257,7 +257,7 @@ func FuzzInitiatorFinishWithFuzzedMessageB(f *testing.F) {
 		if err != nil {
 			t.Fatalf("Start failed for fixed fuzz config: %v", err)
 		}
-		msgC, sess, err := initiator.Finish(messageB)
+		msgC, sess, err := initiator.Finish(clone(messageB))
 		// Other honest responses can confirm the same message A. Only the
 		// known examples have a predetermined outcome.
 		if err != nil {
