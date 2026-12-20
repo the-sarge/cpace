@@ -27,14 +27,14 @@ func TestLengthValueEncodingBoundaries(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if len(got) != len(wantPrefix)+tc.length {
+				t.Fatalf("encoded len got %d want %d", len(got), len(wantPrefix)+tc.length)
+			}
 			if !bytes.HasPrefix(got, wantPrefix) {
 				t.Fatalf("prefix got %x want %x", got[:len(wantPrefix)], wantPrefix)
 			}
 			if !bytes.Equal(got[len(wantPrefix):], payload) {
 				t.Fatalf("payload got %x want %x", got[len(wantPrefix):], payload)
-			}
-			if len(got) != len(wantPrefix)+tc.length {
-				t.Fatalf("encoded len got %d want %d", len(got), len(wantPrefix)+tc.length)
 			}
 		})
 	}
@@ -76,16 +76,10 @@ func TestLVCatBoundaryComposition(t *testing.T) {
 	first := bytes.Repeat([]byte{0xaa}, 0x80)
 	second := []byte("z")
 	got := lvCat(first, second)
-	wantPrefix, err := hex.DecodeString("8001")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.HasPrefix(got, wantPrefix) {
-		t.Fatalf("first prefix got %x want %x", got[:len(wantPrefix)], wantPrefix)
-	}
-	wantSecond := append([]byte{0x01}, second...)
-	if !bytes.Equal(got[len(wantPrefix)+len(first):], wantSecond) {
-		t.Fatalf("second field got %x want %x", got[len(wantPrefix)+len(first):], wantSecond)
+	want := append([]byte{0x80, 0x01}, bytes.Repeat([]byte{0xaa}, 128)...)
+	want = append(want, 0x01, 'z')
+	if !bytes.Equal(got, want) {
+		t.Fatalf("composed fields got %x want %x", got, want)
 	}
 }
 

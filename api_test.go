@@ -144,9 +144,9 @@ func TestExportLengthBoundaries(t *testing.T) {
 		{"negative", -1, true},
 		{"zero", 0, false},
 		{"one", 1, false},
-		{"max minus one", maxHKDFOutput - 1, false},
-		{"max", maxHKDFOutput, false},
-		{"over max", maxHKDFOutput + 1, true},
+		{"max minus one", 16319, false},
+		{"max", 16320, false},
+		{"over max", 16321, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

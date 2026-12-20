@@ -44,9 +44,15 @@ func Example() {
 		}
 	}()
 
-	initKey, _ := initSession.Export([]byte("application key"), nil, 32)
-	respKey, _ := respSession.Export([]byte("application key"), nil, 32)
-	fmt.Println(bytes.Equal(initKey, respKey))
+	initKey, err := initSession.Export([]byte("application key"), nil, 32)
+	if err != nil {
+		panic(err)
+	}
+	respKey, err := respSession.Export([]byte("application key"), nil, 32)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(len(initKey) == 32 && len(respKey) == 32 && bytes.Equal(initKey, respKey))
 	fmt.Println(bytes.Equal(initSession.TranscriptID(), respSession.TranscriptID()))
 	// Output:
 	// true
