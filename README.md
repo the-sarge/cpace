@@ -22,6 +22,8 @@ An unversioned `go get` can select a published `v0.x` prerelease tag (such as `v
 
 ## Quickstart
 
+This example runs both roles in one process, so it can check both `Finish` results directly. When the peers run separately, each sees only its own result.
+
 Both sides supply the same `Password`, `Context`, and fresh, non-secret `SessionID` (agreed on out of band between separate peers), while setting `SelfID` and `PeerID` from their own perspective:
 
 ```go
@@ -112,14 +114,16 @@ Initiator                                   Responder
     │                                           │
     │  Start(initInput) ─────── msgA ─────────▶ │
     │                                           │  Respond(respInput, msgA)
-    │  ◀─────────────────────── msgB ────────── │  (unauthenticated!)
+    │  ◀─────────────────────── msgB ────────── │  (initiator not yet authenticated)
     │  initiator.Finish(msgB)                   │
     │  (verifies B → initSession + msgC)        │
     │  ──────────────────────── msgC ─────────▶ │  responder.Finish(msgC)
     │                                           │  (verifies C → respSession)
 ```
 
-A `nil` error from `Respond` only means message A parsed and message B was generated — it does **not** authenticate the initiator. `Initiator.Finish` verifies message B and returns message C plus the initiator's authenticated `Session`; `Responder.Finish` verifies message C and returns the responder's authenticated `Session`. Treat message B as unauthenticated and do not accept the overall exchange until both `Finish` calls succeed.
+`Respond` generates message B without authenticating the initiator. `Initiator.Finish` verifies B and returns the initiator's authenticated `Session` and message C. The initiator must send C to the responder. `Responder.Finish` verifies C and returns the responder's authenticated `Session`.
+
+Treat the exchange as complete only when both `Finish` calls succeed. Sending C does not tell the initiator whether the responder finished successfully. If you need evidence that the responder accepted the connection, see [Exchange completion](docs/integration-guidance.md#exchange-completion).
 
 This module implements a package-specific `cpace-go` profile over `draft-irtf-cfrg-cpace-21`. It constructs `CI` internally from the draft version, suite, protocol roles, party identities, and caller context, and owns its own binary wire framing (current prefix byte `0xc1`). Treat message bytes as opaque and versioned by this package. `Start` and `Respond` draw scalar randomness from `crypto/rand.Reader` and expose no per-call randomness parameter.
 
