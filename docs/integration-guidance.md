@@ -17,7 +17,7 @@ A typical integration should bind the agreed outer protocol state into CPace:
   profile in `Context`;
 - include transcript hashes, negotiation hashes, channel identifiers, or other outer-protocol commitments in `LocalAssociatedData`, and verify the peer's view after your own `Finish` succeeds;
 - use a fresh, parties-agree-on `SessionID` for each exchange;
-- reject the connection unless both `Finish` calls succeed and all required `Session.PeerAssociatedData()` checks pass. See [Exchange completion](#exchange-completion) for how to apply this rule when the peers run separately.
+- reject the connection unless both `Finish` calls succeed and your `Session.PeerAssociatedData()` checks pass. See [Exchange completion](#exchange-completion) for how to apply this rule when the peers run separately.
 
 These bindings have different failure semantics. `Password`, `Context`, and `SessionID` are shared inputs that fail the exchange automatically on divergence: a `SessionID` mismatch is rejected by `Respond` as a session-id mismatch before responder key derivation or confirmation, while `Password` or `Context` divergence changes the derived keys and fails confirmation. `LocalAssociatedData` is role-local and transmitted in the clear: confirmation proves both sides saw the same transmitted `ADa`/`ADb` values, not that either value matches what the other side expected, so an exchange in which the two sides bound different outer commitments still completes. Commitments placed in `LocalAssociatedData` therefore protect the outer negotiation only if the application compares `Session.PeerAssociatedData` against the value the peer was expected to bind and rejects the session on mismatch; shared values that must fail the exchange automatically belong in `Context` or `SessionID`.
 
@@ -36,11 +36,13 @@ Do not use only global role labels such as `"client"` and `"server"` as identiti
 
 Each successful `Finish` verifies the peer's confirmation tag and returns an authenticated `Session` for the calling role. The exchange completes when both `Finish` calls succeed.
 
-If you are the initiator, `Initiator.Finish` returns your Session and message C together. Send C to the responder. A successful write does not establish that the responder received C or that `Responder.Finish` succeeded. The package never reports that result to the initiator.
-
 Before using your Session, compare `Session.PeerAssociatedData()` with any value you expect from the peer. Reject the connection on a mismatch. Both `Finish` calls can succeed even when the peer's associated data differs from what your application expects.
 
-If your application needs to know that the responder accepted the connection, obtain that evidence through your application protocol. For example, you can require an authenticated response bound to this exchange. The responder sends it only after `Responder.Finish` succeeds and all required application checks pass.
+If you are the initiator, `Initiator.Finish` returns your Session and message C together. Send C so the responder can call `Responder.Finish`. A successful write does not establish that the responder received C or that `Responder.Finish` succeeded. The package never reports that result to the initiator.
+
+If you are the responder, verifying C confirms that the initiator derived the same key. C does not tell you whether the initiator accepted the connection.
+
+If you need evidence that the peer accepted the connection, obtain it through your application protocol. For example, the initiator can require an authenticated response bound to this exchange. The responder sends it only after `Responder.Finish` succeeds and its own application checks pass.
 
 If the expected response never arrives, you cannot tell whether the responder accepted the connection. Wait for evidence of acceptance before performing any operation that depends on it.
 
