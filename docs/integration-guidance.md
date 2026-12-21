@@ -15,9 +15,9 @@ A typical integration should bind the agreed outer protocol state into CPace:
 - include stable party identities in role-local `SelfID` and `PeerID`;
 - include a versioned application/domain label and the negotiated CPace package
   profile in `Context`;
-- include transcript hashes, negotiation hashes, channel identifiers, or other outer-protocol commitments in `LocalAssociatedData`, and verify the peer's view after the exchange (below);
+- include transcript hashes, negotiation hashes, channel identifiers, or other outer-protocol commitments in `LocalAssociatedData`, and verify the peer's view after your own `Finish` succeeds;
 - use a fresh, parties-agree-on `SessionID` for each exchange;
-- reject the connection unless both `Finish` calls complete successfully and any expected `Session.PeerAssociatedData` check passes.
+- reject the connection unless both `Finish` calls succeed and all required `Session.PeerAssociatedData()` checks pass. See [Exchange completion](#exchange-completion) for how to apply this rule when the peers run separately.
 
 These bindings have different failure semantics. `Password`, `Context`, and `SessionID` are shared inputs that fail the exchange automatically on divergence: a `SessionID` mismatch is rejected by `Respond` as a session-id mismatch before responder key derivation or confirmation, while `Password` or `Context` divergence changes the derived keys and fails confirmation. `LocalAssociatedData` is role-local and transmitted in the clear: confirmation proves both sides saw the same transmitted `ADa`/`ADb` values, not that either value matches what the other side expected, so an exchange in which the two sides bound different outer commitments still completes. Commitments placed in `LocalAssociatedData` therefore protect the outer negotiation only if the application compares `Session.PeerAssociatedData` against the value the peer was expected to bind and rejects the session on mismatch; shared values that must fail the exchange automatically belong in `Context` or `SessionID`.
 
@@ -31,6 +31,20 @@ fixed-size commitment rather than placed directly in associated data.
 Each side supplies identities from its own point of view. The initiator calls `Start` with `SelfID=initiator` and `PeerID=responder`; the responder calls `Respond` with `SelfID=responder` and `PeerID=initiator`. If one side swaps those values, the CI values differ and confirmation fails.
 
 Do not use only global role labels such as `"client"` and `"server"` as identities across all users or deployments. Use stable, application-meaningful party identities. `Session.PeerID` returns the caller-configured peer identity that the confirmed exchange proved both sides agreed on; it is not parsed from wire data.
+
+## Exchange completion
+
+Each successful `Finish` verifies the peer's confirmation tag and returns an authenticated `Session` for the calling role. The exchange completes when both `Finish` calls succeed.
+
+If you are the initiator, `Initiator.Finish` returns your Session and message C together. Send C to the responder. A successful write does not establish that the responder received C or that `Responder.Finish` succeeded. The package never reports that result to the initiator.
+
+Before using your Session, compare `Session.PeerAssociatedData()` with any value you expect from the peer. Reject the connection on a mismatch. Both `Finish` calls can succeed even when the peer's associated data differs from what your application expects.
+
+If your application needs to know that the responder accepted the connection, obtain that evidence through your application protocol. For example, you can require an authenticated response bound to this exchange. The responder sends it only after `Responder.Finish` succeeds and all required application checks pass.
+
+If the expected response never arrives, you cannot tell whether the responder accepted the connection. Wait for evidence of acceptance before performing any operation that depends on it.
+
+If you abandon the exchange, close any Session you own. Closing the consumed initiator or responder state does not close its Session.
 
 ## Single-Use State Lifecycle
 
@@ -52,8 +66,7 @@ Copies of a `Session` share key material and close state. Closing any copy disab
 
 ## Session Outputs
 
-`Respond` success is not authentication. Treat message B as unauthenticated
-until `Initiator.Finish` and `Responder.Finish` both succeed.
+`Respond` does not authenticate the initiator. Each role receives its Session when its own `Finish` succeeds. `Initiator.Finish` verifies message B and `Responder.Finish` verifies message C.
 
 `Session.TranscriptID` is the draft `CPaceSidOutput` for the confirmed CPace transcript. It is useful as a CPace transcript identifier, but it is not a complete channel binding for outer negotiation unless the outer negotiation was already bound into `Input.Context` or `Input.LocalAssociatedData`.
 
